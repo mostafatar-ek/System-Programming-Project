@@ -1,0 +1,71 @@
+========================================================================
+SOURCE PROGRAM: tests/lexical/l3_unterminated_comment.c
+========================================================================
+  1 | int total = 0;
+  2 | /* this comment is never closed
+  3 | total = total + 1;
+
+========================================================================
+PHASE 1 - TOKEN STREAM
+========================================================================
+   #  Line:Col  Token type   Lexeme
+--------------------------------------------
+   1  1:1       KEYWORD      int
+   2  1:5       IDENTIFIER   total
+   3  1:11      ASSIGN_OP    =
+   4  1:13      INT_CONST    0
+   5  1:14      DELIMITER    ;
+   6  4:1       EOF          $
+
+6 tokens (including EOF).
+
+========================================================================
+PHASE 2 - LEFT-MOST DERIVATION
+========================================================================
+Not run: the scanner reported lexical errors.
+
+========================================================================
+PHASE 2 - PARSE TREE
+========================================================================
+No parse tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 2 - SYNTAX TREE (AST)
+========================================================================
+No syntax tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 1/3 - SYMBOL TABLE
+========================================================================
+Name         Type    Scope        Declared  3AC name  Lines seen by scanner
+------------------------------------------------------------------------------
+total        -       -            -         total     1
+
+Type/scope not filled: analysis stopped at the lexical phase.
+
+========================================================================
+DIAGNOSTICS (lexical / syntax / semantic)
+========================================================================
+LEXICAL ERRORS
+  [LEXICAL ERROR] UNTERMINATED_COMMENT at line 2, col 1: block comment starting here is never closed with */
+
+SYNTAX ERRORS
+  not checked: fix the lexical errors first
+
+SEMANTIC ERRORS
+  not checked: fix the lexical errors first
+
+========================================================================
+BONUS PHASE 4 - THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+BONUS PHASE 5 - OPTIMIZED THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+RESULT
+========================================================================
+1 lexical error(s)

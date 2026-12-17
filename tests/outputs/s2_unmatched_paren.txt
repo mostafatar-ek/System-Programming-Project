@@ -1,0 +1,179 @@
+========================================================================
+SOURCE PROGRAM: tests/syntax/s2_unmatched_paren.c
+========================================================================
+  1 | int a = 2, b = 3, c;
+  2 | c = (a + b * (a - 1);
+
+========================================================================
+PHASE 1 - TOKEN STREAM
+========================================================================
+   #  Line:Col  Token type   Lexeme
+--------------------------------------------
+   1  1:1       KEYWORD      int
+   2  1:5       IDENTIFIER   a
+   3  1:7       ASSIGN_OP    =
+   4  1:9       INT_CONST    2
+   5  1:10      DELIMITER    ,
+   6  1:12      IDENTIFIER   b
+   7  1:14      ASSIGN_OP    =
+   8  1:16      INT_CONST    3
+   9  1:17      DELIMITER    ,
+  10  1:19      IDENTIFIER   c
+  11  1:20      DELIMITER    ;
+  12  2:1       IDENTIFIER   c
+  13  2:3       ASSIGN_OP    =
+  14  2:5       DELIMITER    (
+  15  2:6       IDENTIFIER   a
+  16  2:8       ARITH_OP     +
+  17  2:10      IDENTIFIER   b
+  18  2:12      ARITH_OP     *
+  19  2:14      DELIMITER    (
+  20  2:15      IDENTIFIER   a
+  21  2:17      ARITH_OP     -
+  22  2:19      INT_CONST    1
+  23  2:20      DELIMITER    )
+  24  2:21      DELIMITER    ;
+  25  3:1       EOF          $
+
+25 tokens (including EOF).
+
+========================================================================
+PHASE 2 - LEFT-MOST DERIVATION
+========================================================================
+Top-down (LL) parser, like Lec 4,5:
+  Predict: the first symbol of the stack is a nonterminal -> replace it with its production.
+  Match:   the first symbol is a terminal equal to the next input token -> remove both.
+  Accept:  the stack is empty and only $ is left in the input.
+
+Step  Rule  Parser Stack (first symbol on the left)                   Input                       Parser Action
+   1  P1    Program                                                   int a = 2 , b = 3 , c ...   Predict Program → StmtList
+   2  P2    StmtList                                                  int a = 2 , b = 3 , c ...   Predict StmtList → Stmt StmtList
+   3  P4    Stmt StmtList                                             int a = 2 , b = 3 , c ...   Predict Stmt → Decl
+   4  P10   Decl StmtList                                             int a = 2 , b = 3 , c ...   Predict Decl → Type id Init DeclTail ;
+   5  P15   Type id Init DeclTail ; StmtList                          int a = 2 , b = 3 , c ...   Predict Type → int
+   6  -     int id Init DeclTail ; StmtList                           int a = 2 , b = 3 , c ...   Match int
+   7  -     id Init DeclTail ; StmtList                               a = 2 , b = 3 , c ; c ...   Match id (a)
+   8  P11   Init DeclTail ; StmtList                                  = 2 , b = 3 , c ; c = ...   Predict Init → = Expr
+   9  -     = Expr DeclTail ; StmtList                                = 2 , b = 3 , c ; c = ...   Match =
+  10  P29   Expr DeclTail ; StmtList                                  2 , b = 3 , c ; c = ( ...   Predict Expr → Arith RelTail
+  11  P32   Arith RelTail DeclTail ; StmtList                         2 , b = 3 , c ; c = ( ...   Predict Arith → Term Arith'
+  12  P36   Term Arith' RelTail DeclTail ; StmtList                   2 , b = 3 , c ; c = ( ...   Predict Term → Factor Term'
+  13  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           2 , b = 3 , c ; c = ( ...   Predict Factor → int_const
+  14  -     int_const Term' Arith' RelTail DeclTail ; StmtList        2 , b = 3 , c ; c = ( ...   Match int_const (2)
+  15  P40   Term' Arith' RelTail DeclTail ; StmtList                  , b = 3 , c ; c = ( a ...   Predict Term' → ε
+  16  P35   Arith' RelTail DeclTail ; StmtList                        , b = 3 , c ; c = ( a ...   Predict Arith' → ε
+  17  P31   RelTail DeclTail ; StmtList                               , b = 3 , c ; c = ( a ...   Predict RelTail → ε
+  18  P13   DeclTail ; StmtList                                       , b = 3 , c ; c = ( a ...   Predict DeclTail → , id Init DeclTail
+  19  -     , id Init DeclTail ; StmtList                             , b = 3 , c ; c = ( a ...   Match ,
+  20  -     id Init DeclTail ; StmtList                               b = 3 , c ; c = ( a + ...   Match id (b)
+  21  P11   Init DeclTail ; StmtList                                  = 3 , c ; c = ( a + b ...   Predict Init → = Expr
+  22  -     = Expr DeclTail ; StmtList                                = 3 , c ; c = ( a + b ...   Match =
+  23  P29   Expr DeclTail ; StmtList                                  3 , c ; c = ( a + b * ...   Predict Expr → Arith RelTail
+  24  P32   Arith RelTail DeclTail ; StmtList                         3 , c ; c = ( a + b * ...   Predict Arith → Term Arith'
+  25  P36   Term Arith' RelTail DeclTail ; StmtList                   3 , c ; c = ( a + b * ...   Predict Term → Factor Term'
+  26  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           3 , c ; c = ( a + b * ...   Predict Factor → int_const
+  27  -     int_const Term' Arith' RelTail DeclTail ; StmtList        3 , c ; c = ( a + b * ...   Match int_const (3)
+  28  P40   Term' Arith' RelTail DeclTail ; StmtList                  , c ; c = ( a + b * ( ...   Predict Term' → ε
+  29  P35   Arith' RelTail DeclTail ; StmtList                        , c ; c = ( a + b * ( ...   Predict Arith' → ε
+  30  P31   RelTail DeclTail ; StmtList                               , c ; c = ( a + b * ( ...   Predict RelTail → ε
+  31  P13   DeclTail ; StmtList                                       , c ; c = ( a + b * ( ...   Predict DeclTail → , id Init DeclTail
+  32  -     , id Init DeclTail ; StmtList                             , c ; c = ( a + b * ( ...   Match ,
+  33  -     id Init DeclTail ; StmtList                               c ; c = ( a + b * ( a ...   Match id (c)
+  34  P12   Init DeclTail ; StmtList                                  ; c = ( a + b * ( a - ...   Predict Init → ε
+  35  P14   DeclTail ; StmtList                                       ; c = ( a + b * ( a - ...   Predict DeclTail → ε
+  36  -     ; StmtList                                                ; c = ( a + b * ( a - ...   Match ;
+  37  P2    StmtList                                                  c = ( a + b * ( a - 1 ...   Predict StmtList → Stmt StmtList
+  38  P5    Stmt StmtList                                             c = ( a + b * ( a - 1 ...   Predict Stmt → Assign ;
+  39  P17   Assign ; StmtList                                         c = ( a + b * ( a - 1 ...   Predict Assign → id AssignTail
+  40  -     id AssignTail ; StmtList                                  c = ( a + b * ( a - 1 ...   Match id (c)
+  41  P18   AssignTail ; StmtList                                     = ( a + b * ( a - 1 ) ...   Predict AssignTail → = Expr
+  42  -     = Expr ; StmtList                                         = ( a + b * ( a - 1 ) ...   Match =
+  43  P29   Expr ; StmtList                                           ( a + b * ( a - 1 ) ; ...   Predict Expr → Arith RelTail
+  44  P32   Arith RelTail ; StmtList                                  ( a + b * ( a - 1 ) ; ...   Predict Arith → Term Arith'
+  45  P36   Term Arith' RelTail ; StmtList                            ( a + b * ( a - 1 ) ; ...   Predict Term → Factor Term'
+  46  P41   Factor Term' Arith' RelTail ; StmtList                    ( a + b * ( a - 1 ) ; ...   Predict Factor → ( Expr )
+  47  -     ( Expr ) Term' Arith' RelTail ; StmtList                  ( a + b * ( a - 1 ) ; ...   Match (
+  48  P29   Expr ) Term' Arith' RelTail ; StmtList                    a + b * ( a - 1 ) ; $       Predict Expr → Arith RelTail
+  49  P32   Arith RelTail ) Term' Arith' RelTail ; StmtList           a + b * ( a - 1 ) ; $       Predict Arith → Term Arith'
+  50  P36   Term Arith' RelTail ) Term' Arith' RelTail ; StmtList     a + b * ( a - 1 ) ; $       Predict Term → Factor Term'
+  51  P42   Factor Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  a + b * ( a - 1 ) ; $       Predict Factor → id
+  52  -     id Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  a + b * ( a - 1 ) ; $       Match id (a)
+  53  P40   Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList    + b * ( a - 1 ) ; $         Predict Term' → ε
+  54  P33   Arith' RelTail ) Term' Arith' RelTail ; StmtList          + b * ( a - 1 ) ; $         Predict Arith' → + Term Arith'
+  55  -     + Term Arith' RelTail ) Term' Arith' RelTail ; StmtList   + b * ( a - 1 ) ; $         Match +
+  56  P36   Term Arith' RelTail ) Term' Arith' RelTail ; StmtList     b * ( a - 1 ) ; $           Predict Term → Factor Term'
+  57  P42   Factor Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  b * ( a - 1 ) ; $           Predict Factor → id
+  58  -     id Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  b * ( a - 1 ) ; $           Match id (b)
+  59  P37   Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList    * ( a - 1 ) ; $             Predict Term' → * Factor Term'
+  60  -     * Factor Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  * ( a - 1 ) ; $             Match *
+  61  P41   Factor Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  ( a - 1 ) ; $               Predict Factor → ( Expr )
+  62  -     ( Expr ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  ( a - 1 ) ; $               Match (
+  63  P29   Expr ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  a - 1 ) ; $                 Predict Expr → Arith RelTail
+  64  P32   Arith RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  a - 1 ) ; $                 Predict Arith → Term Arith'
+  65  P36   Term Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  a - 1 ) ; $                 Predict Term → Factor Term'
+  66  P42   Factor Term' Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  a - 1 ) ; $                 Predict Factor → id
+  67  -     id Term' Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  a - 1 ) ; $                 Match id (a)
+  68  P40   Term' Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  - 1 ) ; $                   Predict Term' → ε
+  69  P34   Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  - 1 ) ; $                   Predict Arith' → - Term Arith'
+  70  -     - Term Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  - 1 ) ; $                   Match -
+  71  P36   Term Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  1 ) ; $                     Predict Term → Factor Term'
+  72  P43   Factor Term' Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  1 ) ; $                     Predict Factor → int_const
+  73  -     int_const Term' Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  1 ) ; $                     Match int_const (1)
+  74  P40   Term' Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  ) ; $                       Predict Term' → ε
+  75  P35   Arith' RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  ) ; $                       Predict Arith' → ε
+  76  P31   RelTail ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  ) ; $                       Predict RelTail → ε
+  77  -     ) Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  ) ; $                       Match )
+  78  P40   Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList    ; $                         Predict Term' → ε
+  79  P35   Arith' RelTail ) Term' Arith' RelTail ; StmtList          ; $                         Predict Arith' → ε
+  80  P31   RelTail ) Term' Arith' RelTail ; StmtList                 ; $                         Predict RelTail → ε
+  81  -     ) Term' Arith' RelTail ; StmtList                         ; $                         Error
+
+Derivation stopped by: [SYNTAX ERROR] at line 2, col 21: expected ')', but found ';' (DELIMITER)
+
+========================================================================
+PHASE 2 - PARSE TREE
+========================================================================
+No parse tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 2 - SYNTAX TREE (AST)
+========================================================================
+No syntax tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 1/3 - SYMBOL TABLE
+========================================================================
+Name         Type    Scope        Declared  3AC name  Lines seen by scanner
+------------------------------------------------------------------------------
+a            -       -            -         a         1, 2
+b            -       -            -         b         1, 2
+c            -       -            -         c         1, 2
+
+Type/scope not filled: analysis stopped at the syntax phase.
+
+========================================================================
+DIAGNOSTICS (lexical / syntax / semantic)
+========================================================================
+LEXICAL ERRORS
+  none
+
+SYNTAX ERRORS
+  [SYNTAX ERROR] at line 2, col 21: expected ')', but found ';' (DELIMITER)
+
+SEMANTIC ERRORS
+  not checked: fix the syntax errors first
+
+========================================================================
+BONUS PHASE 4 - THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+BONUS PHASE 5 - OPTIMIZED THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+RESULT
+========================================================================
+syntax error

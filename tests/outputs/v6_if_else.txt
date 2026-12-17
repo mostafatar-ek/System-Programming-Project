@@ -1,0 +1,933 @@
+========================================================================
+SOURCE PROGRAM: tests/valid/v6_if_else.c
+========================================================================
+  1 | /* v6: if, if-else chains, nested if and the dangling-else rule */
+  2 | int score = 72, grade = 0, bonus = 0;
+  3 | if (score >= 90) grade = 4;
+  4 | else if (score >= 80) grade = 3;
+  5 | else if (score >= 70) grade = 2;
+  6 | else grade = 1;
+  7 | 
+  8 | // dangling else: this else belongs to the NEAREST if (score > 100)
+  9 | if (score > 50)
+ 10 |     if (score > 100) bonus = 10;
+ 11 |     else bonus = 5;
+ 12 | 
+ 13 | float t = 1.5;
+ 14 | if (t * 2 == 3.0) { t = t + 1; }
+
+========================================================================
+PHASE 1 - TOKEN STREAM
+========================================================================
+   #  Line:Col  Token type   Lexeme
+--------------------------------------------
+   1  2:1       KEYWORD      int
+   2  2:5       IDENTIFIER   score
+   3  2:11      ASSIGN_OP    =
+   4  2:13      INT_CONST    72
+   5  2:15      DELIMITER    ,
+   6  2:17      IDENTIFIER   grade
+   7  2:23      ASSIGN_OP    =
+   8  2:25      INT_CONST    0
+   9  2:26      DELIMITER    ,
+  10  2:28      IDENTIFIER   bonus
+  11  2:34      ASSIGN_OP    =
+  12  2:36      INT_CONST    0
+  13  2:37      DELIMITER    ;
+  14  3:1       KEYWORD      if
+  15  3:4       DELIMITER    (
+  16  3:5       IDENTIFIER   score
+  17  3:11      REL_OP       >=
+  18  3:14      INT_CONST    90
+  19  3:16      DELIMITER    )
+  20  3:18      IDENTIFIER   grade
+  21  3:24      ASSIGN_OP    =
+  22  3:26      INT_CONST    4
+  23  3:27      DELIMITER    ;
+  24  4:1       KEYWORD      else
+  25  4:6       KEYWORD      if
+  26  4:9       DELIMITER    (
+  27  4:10      IDENTIFIER   score
+  28  4:16      REL_OP       >=
+  29  4:19      INT_CONST    80
+  30  4:21      DELIMITER    )
+  31  4:23      IDENTIFIER   grade
+  32  4:29      ASSIGN_OP    =
+  33  4:31      INT_CONST    3
+  34  4:32      DELIMITER    ;
+  35  5:1       KEYWORD      else
+  36  5:6       KEYWORD      if
+  37  5:9       DELIMITER    (
+  38  5:10      IDENTIFIER   score
+  39  5:16      REL_OP       >=
+  40  5:19      INT_CONST    70
+  41  5:21      DELIMITER    )
+  42  5:23      IDENTIFIER   grade
+  43  5:29      ASSIGN_OP    =
+  44  5:31      INT_CONST    2
+  45  5:32      DELIMITER    ;
+  46  6:1       KEYWORD      else
+  47  6:6       IDENTIFIER   grade
+  48  6:12      ASSIGN_OP    =
+  49  6:14      INT_CONST    1
+  50  6:15      DELIMITER    ;
+  51  9:1       KEYWORD      if
+  52  9:4       DELIMITER    (
+  53  9:5       IDENTIFIER   score
+  54  9:11      REL_OP       >
+  55  9:13      INT_CONST    50
+  56  9:15      DELIMITER    )
+  57  10:5      KEYWORD      if
+  58  10:8      DELIMITER    (
+  59  10:9      IDENTIFIER   score
+  60  10:15     REL_OP       >
+  61  10:17     INT_CONST    100
+  62  10:20     DELIMITER    )
+  63  10:22     IDENTIFIER   bonus
+  64  10:28     ASSIGN_OP    =
+  65  10:30     INT_CONST    10
+  66  10:32     DELIMITER    ;
+  67  11:5      KEYWORD      else
+  68  11:10     IDENTIFIER   bonus
+  69  11:16     ASSIGN_OP    =
+  70  11:18     INT_CONST    5
+  71  11:19     DELIMITER    ;
+  72  13:1      KEYWORD      float
+  73  13:7      IDENTIFIER   t
+  74  13:9      ASSIGN_OP    =
+  75  13:11     FLOAT_CONST  1.5
+  76  13:14     DELIMITER    ;
+  77  14:1      KEYWORD      if
+  78  14:4      DELIMITER    (
+  79  14:5      IDENTIFIER   t
+  80  14:7      ARITH_OP     *
+  81  14:9      INT_CONST    2
+  82  14:11     REL_OP       ==
+  83  14:14     FLOAT_CONST  3.0
+  84  14:17     DELIMITER    )
+  85  14:19     DELIMITER    {
+  86  14:21     IDENTIFIER   t
+  87  14:23     ASSIGN_OP    =
+  88  14:25     IDENTIFIER   t
+  89  14:27     ARITH_OP     +
+  90  14:29     INT_CONST    1
+  91  14:30     DELIMITER    ;
+  92  14:32     DELIMITER    }
+  93  15:1      EOF          $
+
+93 tokens (including EOF).
+
+========================================================================
+PHASE 2 - LEFT-MOST DERIVATION
+========================================================================
+Top-down (LL) parser, like Lec 4,5:
+  Predict: the first symbol of the stack is a nonterminal -> replace it with its production.
+  Match:   the first symbol is a terminal equal to the next input token -> remove both.
+  Accept:  the stack is empty and only $ is left in the input.
+
+Step  Rule  Parser Stack (first symbol on the left)                   Input                       Parser Action
+   1  P1    Program                                                   int score = 72 , grade ...  Predict Program → StmtList
+   2  P2    StmtList                                                  int score = 72 , grade ...  Predict StmtList → Stmt StmtList
+   3  P4    Stmt StmtList                                             int score = 72 , grade ...  Predict Stmt → Decl
+   4  P10   Decl StmtList                                             int score = 72 , grade ...  Predict Decl → Type id Init DeclTail ;
+   5  P15   Type id Init DeclTail ; StmtList                          int score = 72 , grade ...  Predict Type → int
+   6  -     int id Init DeclTail ; StmtList                           int score = 72 , grade ...  Match int
+   7  -     id Init DeclTail ; StmtList                               score = 72 , grade = 0 ...  Match id (score)
+   8  P11   Init DeclTail ; StmtList                                  = 72 , grade = 0 , ...      Predict Init → = Expr
+   9  -     = Expr DeclTail ; StmtList                                = 72 , grade = 0 , ...      Match =
+  10  P29   Expr DeclTail ; StmtList                                  72 , grade = 0 , bonus ...  Predict Expr → Arith RelTail
+  11  P32   Arith RelTail DeclTail ; StmtList                         72 , grade = 0 , bonus ...  Predict Arith → Term Arith'
+  12  P36   Term Arith' RelTail DeclTail ; StmtList                   72 , grade = 0 , bonus ...  Predict Term → Factor Term'
+  13  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           72 , grade = 0 , bonus ...  Predict Factor → int_const
+  14  -     int_const Term' Arith' RelTail DeclTail ; StmtList        72 , grade = 0 , bonus ...  Match int_const (72)
+  15  P40   Term' Arith' RelTail DeclTail ; StmtList                  , grade = 0 , bonus = ...   Predict Term' → ε
+  16  P35   Arith' RelTail DeclTail ; StmtList                        , grade = 0 , bonus = ...   Predict Arith' → ε
+  17  P31   RelTail DeclTail ; StmtList                               , grade = 0 , bonus = ...   Predict RelTail → ε
+  18  P13   DeclTail ; StmtList                                       , grade = 0 , bonus = ...   Predict DeclTail → , id Init DeclTail
+  19  -     , id Init DeclTail ; StmtList                             , grade = 0 , bonus = ...   Match ,
+  20  -     id Init DeclTail ; StmtList                               grade = 0 , bonus = 0 ...   Match id (grade)
+  21  P11   Init DeclTail ; StmtList                                  = 0 , bonus = 0 ; if ( ...  Predict Init → = Expr
+  22  -     = Expr DeclTail ; StmtList                                = 0 , bonus = 0 ; if ( ...  Match =
+  23  P29   Expr DeclTail ; StmtList                                  0 , bonus = 0 ; if ( ...    Predict Expr → Arith RelTail
+  24  P32   Arith RelTail DeclTail ; StmtList                         0 , bonus = 0 ; if ( ...    Predict Arith → Term Arith'
+  25  P36   Term Arith' RelTail DeclTail ; StmtList                   0 , bonus = 0 ; if ( ...    Predict Term → Factor Term'
+  26  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           0 , bonus = 0 ; if ( ...    Predict Factor → int_const
+  27  -     int_const Term' Arith' RelTail DeclTail ; StmtList        0 , bonus = 0 ; if ( ...    Match int_const (0)
+  28  P40   Term' Arith' RelTail DeclTail ; StmtList                  , bonus = 0 ; if ( ...      Predict Term' → ε
+  29  P35   Arith' RelTail DeclTail ; StmtList                        , bonus = 0 ; if ( ...      Predict Arith' → ε
+  30  P31   RelTail DeclTail ; StmtList                               , bonus = 0 ; if ( ...      Predict RelTail → ε
+  31  P13   DeclTail ; StmtList                                       , bonus = 0 ; if ( ...      Predict DeclTail → , id Init DeclTail
+  32  -     , id Init DeclTail ; StmtList                             , bonus = 0 ; if ( ...      Match ,
+  33  -     id Init DeclTail ; StmtList                               bonus = 0 ; if ( score ...  Match id (bonus)
+  34  P11   Init DeclTail ; StmtList                                  = 0 ; if ( score >= 90 ...  Predict Init → = Expr
+  35  -     = Expr DeclTail ; StmtList                                = 0 ; if ( score >= 90 ...  Match =
+  36  P29   Expr DeclTail ; StmtList                                  0 ; if ( score >= 90 ) ...  Predict Expr → Arith RelTail
+  37  P32   Arith RelTail DeclTail ; StmtList                         0 ; if ( score >= 90 ) ...  Predict Arith → Term Arith'
+  38  P36   Term Arith' RelTail DeclTail ; StmtList                   0 ; if ( score >= 90 ) ...  Predict Term → Factor Term'
+  39  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           0 ; if ( score >= 90 ) ...  Predict Factor → int_const
+  40  -     int_const Term' Arith' RelTail DeclTail ; StmtList        0 ; if ( score >= 90 ) ...  Match int_const (0)
+  41  P40   Term' Arith' RelTail DeclTail ; StmtList                  ; if ( score >= 90 ) ...    Predict Term' → ε
+  42  P35   Arith' RelTail DeclTail ; StmtList                        ; if ( score >= 90 ) ...    Predict Arith' → ε
+  43  P31   RelTail DeclTail ; StmtList                               ; if ( score >= 90 ) ...    Predict RelTail → ε
+  44  P14   DeclTail ; StmtList                                       ; if ( score >= 90 ) ...    Predict DeclTail → ε
+  45  -     ; StmtList                                                ; if ( score >= 90 ) ...    Match ;
+  46  P2    StmtList                                                  if ( score >= 90 ) ...      Predict StmtList → Stmt StmtList
+  47  P8    Stmt StmtList                                             if ( score >= 90 ) ...      Predict Stmt → IfStmt
+  48  P25   IfStmt StmtList                                           if ( score >= 90 ) ...      Predict IfStmt → if ( Expr ) Stmt ElsePart
+  49  -     if ( Expr ) Stmt ElsePart StmtList                        if ( score >= 90 ) ...      Match if
+  50  -     ( Expr ) Stmt ElsePart StmtList                           ( score >= 90 ) grade ...   Match (
+  51  P29   Expr ) Stmt ElsePart StmtList                             score >= 90 ) grade = ...   Predict Expr → Arith RelTail
+  52  P32   Arith RelTail ) Stmt ElsePart StmtList                    score >= 90 ) grade = ...   Predict Arith → Term Arith'
+  53  P36   Term Arith' RelTail ) Stmt ElsePart StmtList              score >= 90 ) grade = ...   Predict Term → Factor Term'
+  54  P42   Factor Term' Arith' RelTail ) Stmt ElsePart StmtList      score >= 90 ) grade = ...   Predict Factor → id
+  55  -     id Term' Arith' RelTail ) Stmt ElsePart StmtList          score >= 90 ) grade = ...   Match id (score)
+  56  P40   Term' Arith' RelTail ) Stmt ElsePart StmtList             >= 90 ) grade = 4 ; ...     Predict Term' → ε
+  57  P35   Arith' RelTail ) Stmt ElsePart StmtList                   >= 90 ) grade = 4 ; ...     Predict Arith' → ε
+  58  P30   RelTail ) Stmt ElsePart StmtList                          >= 90 ) grade = 4 ; ...     Predict RelTail → relop Arith
+  59  -     relop Arith ) Stmt ElsePart StmtList                      >= 90 ) grade = 4 ; ...     Match relop (>=)
+  60  P32   Arith ) Stmt ElsePart StmtList                            90 ) grade = 4 ; else ...   Predict Arith → Term Arith'
+  61  P36   Term Arith' ) Stmt ElsePart StmtList                      90 ) grade = 4 ; else ...   Predict Term → Factor Term'
+  62  P43   Factor Term' Arith' ) Stmt ElsePart StmtList              90 ) grade = 4 ; else ...   Predict Factor → int_const
+  63  -     int_const Term' Arith' ) Stmt ElsePart StmtList           90 ) grade = 4 ; else ...   Match int_const (90)
+  64  P40   Term' Arith' ) Stmt ElsePart StmtList                     ) grade = 4 ; else if ...   Predict Term' → ε
+  65  P35   Arith' ) Stmt ElsePart StmtList                           ) grade = 4 ; else if ...   Predict Arith' → ε
+  66  -     ) Stmt ElsePart StmtList                                  ) grade = 4 ; else if ...   Match )
+  67  P5    Stmt ElsePart StmtList                                    grade = 4 ; else if ( ...   Predict Stmt → Assign ;
+  68  P17   Assign ; ElsePart StmtList                                grade = 4 ; else if ( ...   Predict Assign → id AssignTail
+  69  -     id AssignTail ; ElsePart StmtList                         grade = 4 ; else if ( ...   Match id (grade)
+  70  P18   AssignTail ; ElsePart StmtList                            = 4 ; else if ( score ...   Predict AssignTail → = Expr
+  71  -     = Expr ; ElsePart StmtList                                = 4 ; else if ( score ...   Match =
+  72  P29   Expr ; ElsePart StmtList                                  4 ; else if ( score >= ...  Predict Expr → Arith RelTail
+  73  P32   Arith RelTail ; ElsePart StmtList                         4 ; else if ( score >= ...  Predict Arith → Term Arith'
+  74  P36   Term Arith' RelTail ; ElsePart StmtList                   4 ; else if ( score >= ...  Predict Term → Factor Term'
+  75  P43   Factor Term' Arith' RelTail ; ElsePart StmtList           4 ; else if ( score >= ...  Predict Factor → int_const
+  76  -     int_const Term' Arith' RelTail ; ElsePart StmtList        4 ; else if ( score >= ...  Match int_const (4)
+  77  P40   Term' Arith' RelTail ; ElsePart StmtList                  ; else if ( score >= ...    Predict Term' → ε
+  78  P35   Arith' RelTail ; ElsePart StmtList                        ; else if ( score >= ...    Predict Arith' → ε
+  79  P31   RelTail ; ElsePart StmtList                               ; else if ( score >= ...    Predict RelTail → ε
+  80  -     ; ElsePart StmtList                                       ; else if ( score >= ...    Match ;
+  81  P26   ElsePart StmtList                                         else if ( score >= 80 ...   Predict ElsePart → else Stmt
+  82  -     else Stmt StmtList                                        else if ( score >= 80 ...   Match else
+  83  P8    Stmt StmtList                                             if ( score >= 80 ) ...      Predict Stmt → IfStmt
+  84  P25   IfStmt StmtList                                           if ( score >= 80 ) ...      Predict IfStmt → if ( Expr ) Stmt ElsePart
+  85  -     if ( Expr ) Stmt ElsePart StmtList                        if ( score >= 80 ) ...      Match if
+  86  -     ( Expr ) Stmt ElsePart StmtList                           ( score >= 80 ) grade ...   Match (
+  87  P29   Expr ) Stmt ElsePart StmtList                             score >= 80 ) grade = ...   Predict Expr → Arith RelTail
+  88  P32   Arith RelTail ) Stmt ElsePart StmtList                    score >= 80 ) grade = ...   Predict Arith → Term Arith'
+  89  P36   Term Arith' RelTail ) Stmt ElsePart StmtList              score >= 80 ) grade = ...   Predict Term → Factor Term'
+  90  P42   Factor Term' Arith' RelTail ) Stmt ElsePart StmtList      score >= 80 ) grade = ...   Predict Factor → id
+  91  -     id Term' Arith' RelTail ) Stmt ElsePart StmtList          score >= 80 ) grade = ...   Match id (score)
+  92  P40   Term' Arith' RelTail ) Stmt ElsePart StmtList             >= 80 ) grade = 3 ; ...     Predict Term' → ε
+  93  P35   Arith' RelTail ) Stmt ElsePart StmtList                   >= 80 ) grade = 3 ; ...     Predict Arith' → ε
+  94  P30   RelTail ) Stmt ElsePart StmtList                          >= 80 ) grade = 3 ; ...     Predict RelTail → relop Arith
+  95  -     relop Arith ) Stmt ElsePart StmtList                      >= 80 ) grade = 3 ; ...     Match relop (>=)
+  96  P32   Arith ) Stmt ElsePart StmtList                            80 ) grade = 3 ; else ...   Predict Arith → Term Arith'
+  97  P36   Term Arith' ) Stmt ElsePart StmtList                      80 ) grade = 3 ; else ...   Predict Term → Factor Term'
+  98  P43   Factor Term' Arith' ) Stmt ElsePart StmtList              80 ) grade = 3 ; else ...   Predict Factor → int_const
+  99  -     int_const Term' Arith' ) Stmt ElsePart StmtList           80 ) grade = 3 ; else ...   Match int_const (80)
+ 100  P40   Term' Arith' ) Stmt ElsePart StmtList                     ) grade = 3 ; else if ...   Predict Term' → ε
+ 101  P35   Arith' ) Stmt ElsePart StmtList                           ) grade = 3 ; else if ...   Predict Arith' → ε
+ 102  -     ) Stmt ElsePart StmtList                                  ) grade = 3 ; else if ...   Match )
+ 103  P5    Stmt ElsePart StmtList                                    grade = 3 ; else if ( ...   Predict Stmt → Assign ;
+ 104  P17   Assign ; ElsePart StmtList                                grade = 3 ; else if ( ...   Predict Assign → id AssignTail
+ 105  -     id AssignTail ; ElsePart StmtList                         grade = 3 ; else if ( ...   Match id (grade)
+ 106  P18   AssignTail ; ElsePart StmtList                            = 3 ; else if ( score ...   Predict AssignTail → = Expr
+ 107  -     = Expr ; ElsePart StmtList                                = 3 ; else if ( score ...   Match =
+ 108  P29   Expr ; ElsePart StmtList                                  3 ; else if ( score >= ...  Predict Expr → Arith RelTail
+ 109  P32   Arith RelTail ; ElsePart StmtList                         3 ; else if ( score >= ...  Predict Arith → Term Arith'
+ 110  P36   Term Arith' RelTail ; ElsePart StmtList                   3 ; else if ( score >= ...  Predict Term → Factor Term'
+ 111  P43   Factor Term' Arith' RelTail ; ElsePart StmtList           3 ; else if ( score >= ...  Predict Factor → int_const
+ 112  -     int_const Term' Arith' RelTail ; ElsePart StmtList        3 ; else if ( score >= ...  Match int_const (3)
+ 113  P40   Term' Arith' RelTail ; ElsePart StmtList                  ; else if ( score >= ...    Predict Term' → ε
+ 114  P35   Arith' RelTail ; ElsePart StmtList                        ; else if ( score >= ...    Predict Arith' → ε
+ 115  P31   RelTail ; ElsePart StmtList                               ; else if ( score >= ...    Predict RelTail → ε
+ 116  -     ; ElsePart StmtList                                       ; else if ( score >= ...    Match ;
+ 117  P26   ElsePart StmtList                                         else if ( score >= 70 ...   Predict ElsePart → else Stmt
+ 118  -     else Stmt StmtList                                        else if ( score >= 70 ...   Match else
+ 119  P8    Stmt StmtList                                             if ( score >= 70 ) ...      Predict Stmt → IfStmt
+ 120  P25   IfStmt StmtList                                           if ( score >= 70 ) ...      Predict IfStmt → if ( Expr ) Stmt ElsePart
+ 121  -     if ( Expr ) Stmt ElsePart StmtList                        if ( score >= 70 ) ...      Match if
+ 122  -     ( Expr ) Stmt ElsePart StmtList                           ( score >= 70 ) grade ...   Match (
+ 123  P29   Expr ) Stmt ElsePart StmtList                             score >= 70 ) grade = ...   Predict Expr → Arith RelTail
+ 124  P32   Arith RelTail ) Stmt ElsePart StmtList                    score >= 70 ) grade = ...   Predict Arith → Term Arith'
+ 125  P36   Term Arith' RelTail ) Stmt ElsePart StmtList              score >= 70 ) grade = ...   Predict Term → Factor Term'
+ 126  P42   Factor Term' Arith' RelTail ) Stmt ElsePart StmtList      score >= 70 ) grade = ...   Predict Factor → id
+ 127  -     id Term' Arith' RelTail ) Stmt ElsePart StmtList          score >= 70 ) grade = ...   Match id (score)
+ 128  P40   Term' Arith' RelTail ) Stmt ElsePart StmtList             >= 70 ) grade = 2 ; ...     Predict Term' → ε
+ 129  P35   Arith' RelTail ) Stmt ElsePart StmtList                   >= 70 ) grade = 2 ; ...     Predict Arith' → ε
+ 130  P30   RelTail ) Stmt ElsePart StmtList                          >= 70 ) grade = 2 ; ...     Predict RelTail → relop Arith
+ 131  -     relop Arith ) Stmt ElsePart StmtList                      >= 70 ) grade = 2 ; ...     Match relop (>=)
+ 132  P32   Arith ) Stmt ElsePart StmtList                            70 ) grade = 2 ; else ...   Predict Arith → Term Arith'
+ 133  P36   Term Arith' ) Stmt ElsePart StmtList                      70 ) grade = 2 ; else ...   Predict Term → Factor Term'
+ 134  P43   Factor Term' Arith' ) Stmt ElsePart StmtList              70 ) grade = 2 ; else ...   Predict Factor → int_const
+ 135  -     int_const Term' Arith' ) Stmt ElsePart StmtList           70 ) grade = 2 ; else ...   Match int_const (70)
+ 136  P40   Term' Arith' ) Stmt ElsePart StmtList                     ) grade = 2 ; else ...      Predict Term' → ε
+ 137  P35   Arith' ) Stmt ElsePart StmtList                           ) grade = 2 ; else ...      Predict Arith' → ε
+ 138  -     ) Stmt ElsePart StmtList                                  ) grade = 2 ; else ...      Match )
+ 139  P5    Stmt ElsePart StmtList                                    grade = 2 ; else grade ...  Predict Stmt → Assign ;
+ 140  P17   Assign ; ElsePart StmtList                                grade = 2 ; else grade ...  Predict Assign → id AssignTail
+ 141  -     id AssignTail ; ElsePart StmtList                         grade = 2 ; else grade ...  Match id (grade)
+ 142  P18   AssignTail ; ElsePart StmtList                            = 2 ; else grade = 1 ; ...  Predict AssignTail → = Expr
+ 143  -     = Expr ; ElsePart StmtList                                = 2 ; else grade = 1 ; ...  Match =
+ 144  P29   Expr ; ElsePart StmtList                                  2 ; else grade = 1 ; ...    Predict Expr → Arith RelTail
+ 145  P32   Arith RelTail ; ElsePart StmtList                         2 ; else grade = 1 ; ...    Predict Arith → Term Arith'
+ 146  P36   Term Arith' RelTail ; ElsePart StmtList                   2 ; else grade = 1 ; ...    Predict Term → Factor Term'
+ 147  P43   Factor Term' Arith' RelTail ; ElsePart StmtList           2 ; else grade = 1 ; ...    Predict Factor → int_const
+ 148  -     int_const Term' Arith' RelTail ; ElsePart StmtList        2 ; else grade = 1 ; ...    Match int_const (2)
+ 149  P40   Term' Arith' RelTail ; ElsePart StmtList                  ; else grade = 1 ; if ...   Predict Term' → ε
+ 150  P35   Arith' RelTail ; ElsePart StmtList                        ; else grade = 1 ; if ...   Predict Arith' → ε
+ 151  P31   RelTail ; ElsePart StmtList                               ; else grade = 1 ; if ...   Predict RelTail → ε
+ 152  -     ; ElsePart StmtList                                       ; else grade = 1 ; if ...   Match ;
+ 153  P26   ElsePart StmtList                                         else grade = 1 ; if ( ...   Predict ElsePart → else Stmt
+ 154  -     else Stmt StmtList                                        else grade = 1 ; if ( ...   Match else
+ 155  P5    Stmt StmtList                                             grade = 1 ; if ( score ...  Predict Stmt → Assign ;
+ 156  P17   Assign ; StmtList                                         grade = 1 ; if ( score ...  Predict Assign → id AssignTail
+ 157  -     id AssignTail ; StmtList                                  grade = 1 ; if ( score ...  Match id (grade)
+ 158  P18   AssignTail ; StmtList                                     = 1 ; if ( score > 50 ...   Predict AssignTail → = Expr
+ 159  -     = Expr ; StmtList                                         = 1 ; if ( score > 50 ...   Match =
+ 160  P29   Expr ; StmtList                                           1 ; if ( score > 50 ) ...   Predict Expr → Arith RelTail
+ 161  P32   Arith RelTail ; StmtList                                  1 ; if ( score > 50 ) ...   Predict Arith → Term Arith'
+ 162  P36   Term Arith' RelTail ; StmtList                            1 ; if ( score > 50 ) ...   Predict Term → Factor Term'
+ 163  P43   Factor Term' Arith' RelTail ; StmtList                    1 ; if ( score > 50 ) ...   Predict Factor → int_const
+ 164  -     int_const Term' Arith' RelTail ; StmtList                 1 ; if ( score > 50 ) ...   Match int_const (1)
+ 165  P40   Term' Arith' RelTail ; StmtList                           ; if ( score > 50 ) if ...  Predict Term' → ε
+ 166  P35   Arith' RelTail ; StmtList                                 ; if ( score > 50 ) if ...  Predict Arith' → ε
+ 167  P31   RelTail ; StmtList                                        ; if ( score > 50 ) if ...  Predict RelTail → ε
+ 168  -     ; StmtList                                                ; if ( score > 50 ) if ...  Match ;
+ 169  P2    StmtList                                                  if ( score > 50 ) if ( ...  Predict StmtList → Stmt StmtList
+ 170  P8    Stmt StmtList                                             if ( score > 50 ) if ( ...  Predict Stmt → IfStmt
+ 171  P25   IfStmt StmtList                                           if ( score > 50 ) if ( ...  Predict IfStmt → if ( Expr ) Stmt ElsePart
+ 172  -     if ( Expr ) Stmt ElsePart StmtList                        if ( score > 50 ) if ( ...  Match if
+ 173  -     ( Expr ) Stmt ElsePart StmtList                           ( score > 50 ) if ( ...     Match (
+ 174  P29   Expr ) Stmt ElsePart StmtList                             score > 50 ) if ( ...       Predict Expr → Arith RelTail
+ 175  P32   Arith RelTail ) Stmt ElsePart StmtList                    score > 50 ) if ( ...       Predict Arith → Term Arith'
+ 176  P36   Term Arith' RelTail ) Stmt ElsePart StmtList              score > 50 ) if ( ...       Predict Term → Factor Term'
+ 177  P42   Factor Term' Arith' RelTail ) Stmt ElsePart StmtList      score > 50 ) if ( ...       Predict Factor → id
+ 178  -     id Term' Arith' RelTail ) Stmt ElsePart StmtList          score > 50 ) if ( ...       Match id (score)
+ 179  P40   Term' Arith' RelTail ) Stmt ElsePart StmtList             > 50 ) if ( score > ...     Predict Term' → ε
+ 180  P35   Arith' RelTail ) Stmt ElsePart StmtList                   > 50 ) if ( score > ...     Predict Arith' → ε
+ 181  P30   RelTail ) Stmt ElsePart StmtList                          > 50 ) if ( score > ...     Predict RelTail → relop Arith
+ 182  -     relop Arith ) Stmt ElsePart StmtList                      > 50 ) if ( score > ...     Match relop (>)
+ 183  P32   Arith ) Stmt ElsePart StmtList                            50 ) if ( score > 100 ...   Predict Arith → Term Arith'
+ 184  P36   Term Arith' ) Stmt ElsePart StmtList                      50 ) if ( score > 100 ...   Predict Term → Factor Term'
+ 185  P43   Factor Term' Arith' ) Stmt ElsePart StmtList              50 ) if ( score > 100 ...   Predict Factor → int_const
+ 186  -     int_const Term' Arith' ) Stmt ElsePart StmtList           50 ) if ( score > 100 ...   Match int_const (50)
+ 187  P40   Term' Arith' ) Stmt ElsePart StmtList                     ) if ( score > 100 ) ...    Predict Term' → ε
+ 188  P35   Arith' ) Stmt ElsePart StmtList                           ) if ( score > 100 ) ...    Predict Arith' → ε
+ 189  -     ) Stmt ElsePart StmtList                                  ) if ( score > 100 ) ...    Match )
+ 190  P8    Stmt ElsePart StmtList                                    if ( score > 100 ) ...      Predict Stmt → IfStmt
+ 191  P25   IfStmt ElsePart StmtList                                  if ( score > 100 ) ...      Predict IfStmt → if ( Expr ) Stmt ElsePart
+ 192  -     if ( Expr ) Stmt ElsePart ElsePart StmtList               if ( score > 100 ) ...      Match if
+ 193  -     ( Expr ) Stmt ElsePart ElsePart StmtList                  ( score > 100 ) bonus ...   Match (
+ 194  P29   Expr ) Stmt ElsePart ElsePart StmtList                    score > 100 ) bonus = ...   Predict Expr → Arith RelTail
+ 195  P32   Arith RelTail ) Stmt ElsePart ElsePart StmtList           score > 100 ) bonus = ...   Predict Arith → Term Arith'
+ 196  P36   Term Arith' RelTail ) Stmt ElsePart ElsePart StmtList     score > 100 ) bonus = ...   Predict Term → Factor Term'
+ 197  P42   Factor Term' Arith' RelTail ) Stmt ElsePart ElsePart StmtList  score > 100 ) bonus = ...   Predict Factor → id
+ 198  -     id Term' Arith' RelTail ) Stmt ElsePart ElsePart StmtList  score > 100 ) bonus = ...   Match id (score)
+ 199  P40   Term' Arith' RelTail ) Stmt ElsePart ElsePart StmtList    > 100 ) bonus = 10 ; ...    Predict Term' → ε
+ 200  P35   Arith' RelTail ) Stmt ElsePart ElsePart StmtList          > 100 ) bonus = 10 ; ...    Predict Arith' → ε
+ 201  P30   RelTail ) Stmt ElsePart ElsePart StmtList                 > 100 ) bonus = 10 ; ...    Predict RelTail → relop Arith
+ 202  -     relop Arith ) Stmt ElsePart ElsePart StmtList             > 100 ) bonus = 10 ; ...    Match relop (>)
+ 203  P32   Arith ) Stmt ElsePart ElsePart StmtList                   100 ) bonus = 10 ; ...      Predict Arith → Term Arith'
+ 204  P36   Term Arith' ) Stmt ElsePart ElsePart StmtList             100 ) bonus = 10 ; ...      Predict Term → Factor Term'
+ 205  P43   Factor Term' Arith' ) Stmt ElsePart ElsePart StmtList     100 ) bonus = 10 ; ...      Predict Factor → int_const
+ 206  -     int_const Term' Arith' ) Stmt ElsePart ElsePart StmtList  100 ) bonus = 10 ; ...      Match int_const (100)
+ 207  P40   Term' Arith' ) Stmt ElsePart ElsePart StmtList            ) bonus = 10 ; else ...     Predict Term' → ε
+ 208  P35   Arith' ) Stmt ElsePart ElsePart StmtList                  ) bonus = 10 ; else ...     Predict Arith' → ε
+ 209  -     ) Stmt ElsePart ElsePart StmtList                         ) bonus = 10 ; else ...     Match )
+ 210  P5    Stmt ElsePart ElsePart StmtList                           bonus = 10 ; else ...       Predict Stmt → Assign ;
+ 211  P17   Assign ; ElsePart ElsePart StmtList                       bonus = 10 ; else ...       Predict Assign → id AssignTail
+ 212  -     id AssignTail ; ElsePart ElsePart StmtList                bonus = 10 ; else ...       Match id (bonus)
+ 213  P18   AssignTail ; ElsePart ElsePart StmtList                   = 10 ; else bonus = 5 ...   Predict AssignTail → = Expr
+ 214  -     = Expr ; ElsePart ElsePart StmtList                       = 10 ; else bonus = 5 ...   Match =
+ 215  P29   Expr ; ElsePart ElsePart StmtList                         10 ; else bonus = 5 ; ...   Predict Expr → Arith RelTail
+ 216  P32   Arith RelTail ; ElsePart ElsePart StmtList                10 ; else bonus = 5 ; ...   Predict Arith → Term Arith'
+ 217  P36   Term Arith' RelTail ; ElsePart ElsePart StmtList          10 ; else bonus = 5 ; ...   Predict Term → Factor Term'
+ 218  P43   Factor Term' Arith' RelTail ; ElsePart ElsePart StmtList  10 ; else bonus = 5 ; ...   Predict Factor → int_const
+ 219  -     int_const Term' Arith' RelTail ; ElsePart ElsePart StmtList  10 ; else bonus = 5 ; ...   Match int_const (10)
+ 220  P40   Term' Arith' RelTail ; ElsePart ElsePart StmtList         ; else bonus = 5 ; ...      Predict Term' → ε
+ 221  P35   Arith' RelTail ; ElsePart ElsePart StmtList               ; else bonus = 5 ; ...      Predict Arith' → ε
+ 222  P31   RelTail ; ElsePart ElsePart StmtList                      ; else bonus = 5 ; ...      Predict RelTail → ε
+ 223  -     ; ElsePart ElsePart StmtList                              ; else bonus = 5 ; ...      Match ;
+ 224  P26   ElsePart ElsePart StmtList                                else bonus = 5 ; float ...  Predict ElsePart → else Stmt
+ 225  -     else Stmt ElsePart StmtList                               else bonus = 5 ; float ...  Match else
+ 226  P5    Stmt ElsePart StmtList                                    bonus = 5 ; float t = ...   Predict Stmt → Assign ;
+ 227  P17   Assign ; ElsePart StmtList                                bonus = 5 ; float t = ...   Predict Assign → id AssignTail
+ 228  -     id AssignTail ; ElsePart StmtList                         bonus = 5 ; float t = ...   Match id (bonus)
+ 229  P18   AssignTail ; ElsePart StmtList                            = 5 ; float t = 1.5 ; ...   Predict AssignTail → = Expr
+ 230  -     = Expr ; ElsePart StmtList                                = 5 ; float t = 1.5 ; ...   Match =
+ 231  P29   Expr ; ElsePart StmtList                                  5 ; float t = 1.5 ; if ...  Predict Expr → Arith RelTail
+ 232  P32   Arith RelTail ; ElsePart StmtList                         5 ; float t = 1.5 ; if ...  Predict Arith → Term Arith'
+ 233  P36   Term Arith' RelTail ; ElsePart StmtList                   5 ; float t = 1.5 ; if ...  Predict Term → Factor Term'
+ 234  P43   Factor Term' Arith' RelTail ; ElsePart StmtList           5 ; float t = 1.5 ; if ...  Predict Factor → int_const
+ 235  -     int_const Term' Arith' RelTail ; ElsePart StmtList        5 ; float t = 1.5 ; if ...  Match int_const (5)
+ 236  P40   Term' Arith' RelTail ; ElsePart StmtList                  ; float t = 1.5 ; if ( ...  Predict Term' → ε
+ 237  P35   Arith' RelTail ; ElsePart StmtList                        ; float t = 1.5 ; if ( ...  Predict Arith' → ε
+ 238  P31   RelTail ; ElsePart StmtList                               ; float t = 1.5 ; if ( ...  Predict RelTail → ε
+ 239  -     ; ElsePart StmtList                                       ; float t = 1.5 ; if ( ...  Match ;
+ 240  P27   ElsePart StmtList                                         float t = 1.5 ; if ( t ...  Predict ElsePart → ε
+ 241  P2    StmtList                                                  float t = 1.5 ; if ( t ...  Predict StmtList → Stmt StmtList
+ 242  P4    Stmt StmtList                                             float t = 1.5 ; if ( t ...  Predict Stmt → Decl
+ 243  P10   Decl StmtList                                             float t = 1.5 ; if ( t ...  Predict Decl → Type id Init DeclTail ;
+ 244  P16   Type id Init DeclTail ; StmtList                          float t = 1.5 ; if ( t ...  Predict Type → float
+ 245  -     float id Init DeclTail ; StmtList                         float t = 1.5 ; if ( t ...  Match float
+ 246  -     id Init DeclTail ; StmtList                               t = 1.5 ; if ( t * 2 ...    Match id (t)
+ 247  P11   Init DeclTail ; StmtList                                  = 1.5 ; if ( t * 2 == ...   Predict Init → = Expr
+ 248  -     = Expr DeclTail ; StmtList                                = 1.5 ; if ( t * 2 == ...   Match =
+ 249  P29   Expr DeclTail ; StmtList                                  1.5 ; if ( t * 2 == ...     Predict Expr → Arith RelTail
+ 250  P32   Arith RelTail DeclTail ; StmtList                         1.5 ; if ( t * 2 == ...     Predict Arith → Term Arith'
+ 251  P36   Term Arith' RelTail DeclTail ; StmtList                   1.5 ; if ( t * 2 == ...     Predict Term → Factor Term'
+ 252  P44   Factor Term' Arith' RelTail DeclTail ; StmtList           1.5 ; if ( t * 2 == ...     Predict Factor → float_const
+ 253  -     float_const Term' Arith' RelTail DeclTail ; StmtList      1.5 ; if ( t * 2 == ...     Match float_const (1.5)
+ 254  P40   Term' Arith' RelTail DeclTail ; StmtList                  ; if ( t * 2 == 3.0 ) ...   Predict Term' → ε
+ 255  P35   Arith' RelTail DeclTail ; StmtList                        ; if ( t * 2 == 3.0 ) ...   Predict Arith' → ε
+ 256  P31   RelTail DeclTail ; StmtList                               ; if ( t * 2 == 3.0 ) ...   Predict RelTail → ε
+ 257  P14   DeclTail ; StmtList                                       ; if ( t * 2 == 3.0 ) ...   Predict DeclTail → ε
+ 258  -     ; StmtList                                                ; if ( t * 2 == 3.0 ) ...   Match ;
+ 259  P2    StmtList                                                  if ( t * 2 == 3.0 ) { ...   Predict StmtList → Stmt StmtList
+ 260  P8    Stmt StmtList                                             if ( t * 2 == 3.0 ) { ...   Predict Stmt → IfStmt
+ 261  P25   IfStmt StmtList                                           if ( t * 2 == 3.0 ) { ...   Predict IfStmt → if ( Expr ) Stmt ElsePart
+ 262  -     if ( Expr ) Stmt ElsePart StmtList                        if ( t * 2 == 3.0 ) { ...   Match if
+ 263  -     ( Expr ) Stmt ElsePart StmtList                           ( t * 2 == 3.0 ) { t = ...  Match (
+ 264  P29   Expr ) Stmt ElsePart StmtList                             t * 2 == 3.0 ) { t = t ...  Predict Expr → Arith RelTail
+ 265  P32   Arith RelTail ) Stmt ElsePart StmtList                    t * 2 == 3.0 ) { t = t ...  Predict Arith → Term Arith'
+ 266  P36   Term Arith' RelTail ) Stmt ElsePart StmtList              t * 2 == 3.0 ) { t = t ...  Predict Term → Factor Term'
+ 267  P42   Factor Term' Arith' RelTail ) Stmt ElsePart StmtList      t * 2 == 3.0 ) { t = t ...  Predict Factor → id
+ 268  -     id Term' Arith' RelTail ) Stmt ElsePart StmtList          t * 2 == 3.0 ) { t = t ...  Match id (t)
+ 269  P37   Term' Arith' RelTail ) Stmt ElsePart StmtList             * 2 == 3.0 ) { t = t + ...  Predict Term' → * Factor Term'
+ 270  -     * Factor Term' Arith' RelTail ) Stmt ElsePart StmtList    * 2 == 3.0 ) { t = t + ...  Match *
+ 271  P43   Factor Term' Arith' RelTail ) Stmt ElsePart StmtList      2 == 3.0 ) { t = t + 1 ...  Predict Factor → int_const
+ 272  -     int_const Term' Arith' RelTail ) Stmt ElsePart StmtList   2 == 3.0 ) { t = t + 1 ...  Match int_const (2)
+ 273  P40   Term' Arith' RelTail ) Stmt ElsePart StmtList             == 3.0 ) { t = t + 1 ; ...  Predict Term' → ε
+ 274  P35   Arith' RelTail ) Stmt ElsePart StmtList                   == 3.0 ) { t = t + 1 ; ...  Predict Arith' → ε
+ 275  P30   RelTail ) Stmt ElsePart StmtList                          == 3.0 ) { t = t + 1 ; ...  Predict RelTail → relop Arith
+ 276  -     relop Arith ) Stmt ElsePart StmtList                      == 3.0 ) { t = t + 1 ; ...  Match relop (==)
+ 277  P32   Arith ) Stmt ElsePart StmtList                            3.0 ) { t = t + 1 ; } ...   Predict Arith → Term Arith'
+ 278  P36   Term Arith' ) Stmt ElsePart StmtList                      3.0 ) { t = t + 1 ; } ...   Predict Term → Factor Term'
+ 279  P44   Factor Term' Arith' ) Stmt ElsePart StmtList              3.0 ) { t = t + 1 ; } ...   Predict Factor → float_const
+ 280  -     float_const Term' Arith' ) Stmt ElsePart StmtList         3.0 ) { t = t + 1 ; } ...   Match float_const (3.0)
+ 281  P40   Term' Arith' ) Stmt ElsePart StmtList                     ) { t = t + 1 ; } $         Predict Term' → ε
+ 282  P35   Arith' ) Stmt ElsePart StmtList                           ) { t = t + 1 ; } $         Predict Arith' → ε
+ 283  -     ) Stmt ElsePart StmtList                                  ) { t = t + 1 ; } $         Match )
+ 284  P9    Stmt ElsePart StmtList                                    { t = t + 1 ; } $           Predict Stmt → Block
+ 285  P28   Block ElsePart StmtList                                   { t = t + 1 ; } $           Predict Block → { StmtList }
+ 286  -     { StmtList } ElsePart StmtList                            { t = t + 1 ; } $           Match {
+ 287  P2    StmtList } ElsePart StmtList                              t = t + 1 ; } $             Predict StmtList → Stmt StmtList
+ 288  P5    Stmt StmtList } ElsePart StmtList                         t = t + 1 ; } $             Predict Stmt → Assign ;
+ 289  P17   Assign ; StmtList } ElsePart StmtList                     t = t + 1 ; } $             Predict Assign → id AssignTail
+ 290  -     id AssignTail ; StmtList } ElsePart StmtList              t = t + 1 ; } $             Match id (t)
+ 291  P18   AssignTail ; StmtList } ElsePart StmtList                 = t + 1 ; } $               Predict AssignTail → = Expr
+ 292  -     = Expr ; StmtList } ElsePart StmtList                     = t + 1 ; } $               Match =
+ 293  P29   Expr ; StmtList } ElsePart StmtList                       t + 1 ; } $                 Predict Expr → Arith RelTail
+ 294  P32   Arith RelTail ; StmtList } ElsePart StmtList              t + 1 ; } $                 Predict Arith → Term Arith'
+ 295  P36   Term Arith' RelTail ; StmtList } ElsePart StmtList        t + 1 ; } $                 Predict Term → Factor Term'
+ 296  P42   Factor Term' Arith' RelTail ; StmtList } ElsePart StmtList  t + 1 ; } $                 Predict Factor → id
+ 297  -     id Term' Arith' RelTail ; StmtList } ElsePart StmtList    t + 1 ; } $                 Match id (t)
+ 298  P40   Term' Arith' RelTail ; StmtList } ElsePart StmtList       + 1 ; } $                   Predict Term' → ε
+ 299  P33   Arith' RelTail ; StmtList } ElsePart StmtList             + 1 ; } $                   Predict Arith' → + Term Arith'
+ 300  -     + Term Arith' RelTail ; StmtList } ElsePart StmtList      + 1 ; } $                   Match +
+ 301  P36   Term Arith' RelTail ; StmtList } ElsePart StmtList        1 ; } $                     Predict Term → Factor Term'
+ 302  P43   Factor Term' Arith' RelTail ; StmtList } ElsePart StmtList  1 ; } $                     Predict Factor → int_const
+ 303  -     int_const Term' Arith' RelTail ; StmtList } ElsePart StmtList  1 ; } $                     Match int_const (1)
+ 304  P40   Term' Arith' RelTail ; StmtList } ElsePart StmtList       ; } $                       Predict Term' → ε
+ 305  P35   Arith' RelTail ; StmtList } ElsePart StmtList             ; } $                       Predict Arith' → ε
+ 306  P31   RelTail ; StmtList } ElsePart StmtList                    ; } $                       Predict RelTail → ε
+ 307  -     ; StmtList } ElsePart StmtList                            ; } $                       Match ;
+ 308  P3    StmtList } ElsePart StmtList                              } $                         Predict StmtList → ε
+ 309  -     } ElsePart StmtList                                       } $                         Match }
+ 310  P27   ElsePart StmtList                                         $                           Predict ElsePart → ε
+ 311  P3    StmtList                                                  $                           Predict StmtList → ε
+ 312  -     Empty                                                     $                           Accept
+
+ACCEPTED after 311 steps (219 predict + 92 match): the token stream is derived from the start symbol Program.
+
+========================================================================
+PHASE 2 - PARSE TREE
+========================================================================
+Program ── StmtList
+├── Stmt ── Decl
+│   ├── Type ── int
+│   ├── id ── score
+│   ├── Init
+│   │   ├── =
+│   │   └── Expr
+│   │       ├── Arith
+│   │       │   ├── Term
+│   │       │   │   ├── Factor ── int_const ── 72
+│   │       │   │   └── Term' ── ε
+│   │       │   └── Arith' ── ε
+│   │       └── RelTail ── ε
+│   ├── DeclTail
+│   │   ├── ,
+│   │   ├── id ── grade
+│   │   ├── Init
+│   │   │   ├── =
+│   │   │   └── Expr
+│   │   │       ├── Arith
+│   │   │       │   ├── Term
+│   │   │       │   │   ├── Factor ── int_const ── 0
+│   │   │       │   │   └── Term' ── ε
+│   │   │       │   └── Arith' ── ε
+│   │   │       └── RelTail ── ε
+│   │   └── DeclTail
+│   │       ├── ,
+│   │       ├── id ── bonus
+│   │       ├── Init
+│   │       │   ├── =
+│   │       │   └── Expr
+│   │       │       ├── Arith
+│   │       │       │   ├── Term
+│   │       │       │   │   ├── Factor ── int_const ── 0
+│   │       │       │   │   └── Term' ── ε
+│   │       │       │   └── Arith' ── ε
+│   │       │       └── RelTail ── ε
+│   │       └── DeclTail ── ε
+│   └── ;
+└── StmtList
+    ├── Stmt ── IfStmt
+    │   ├── if
+    │   ├── (
+    │   ├── Expr
+    │   │   ├── Arith
+    │   │   │   ├── Term
+    │   │   │   │   ├── Factor ── id ── score
+    │   │   │   │   └── Term' ── ε
+    │   │   │   └── Arith' ── ε
+    │   │   └── RelTail
+    │   │       ├── relop ── >=
+    │   │       └── Arith
+    │   │           ├── Term
+    │   │           │   ├── Factor ── int_const ── 90
+    │   │           │   └── Term' ── ε
+    │   │           └── Arith' ── ε
+    │   ├── )
+    │   ├── Stmt
+    │   │   ├── Assign
+    │   │   │   ├── id ── grade
+    │   │   │   └── AssignTail
+    │   │   │       ├── =
+    │   │   │       └── Expr
+    │   │   │           ├── Arith
+    │   │   │           │   ├── Term
+    │   │   │           │   │   ├── Factor ── int_const ── 4
+    │   │   │           │   │   └── Term' ── ε
+    │   │   │           │   └── Arith' ── ε
+    │   │   │           └── RelTail ── ε
+    │   │   └── ;
+    │   └── ElsePart
+    │       ├── else
+    │       └── Stmt ── IfStmt
+    │           ├── if
+    │           ├── (
+    │           ├── Expr
+    │           │   ├── Arith
+    │           │   │   ├── Term
+    │           │   │   │   ├── Factor ── id ── score
+    │           │   │   │   └── Term' ── ε
+    │           │   │   └── Arith' ── ε
+    │           │   └── RelTail
+    │           │       ├── relop ── >=
+    │           │       └── Arith
+    │           │           ├── Term
+    │           │           │   ├── Factor ── int_const ── 80
+    │           │           │   └── Term' ── ε
+    │           │           └── Arith' ── ε
+    │           ├── )
+    │           ├── Stmt
+    │           │   ├── Assign
+    │           │   │   ├── id ── grade
+    │           │   │   └── AssignTail
+    │           │   │       ├── =
+    │           │   │       └── Expr
+    │           │   │           ├── Arith
+    │           │   │           │   ├── Term
+    │           │   │           │   │   ├── Factor ── int_const ── 3
+    │           │   │           │   │   └── Term' ── ε
+    │           │   │           │   └── Arith' ── ε
+    │           │   │           └── RelTail ── ε
+    │           │   └── ;
+    │           └── ElsePart
+    │               ├── else
+    │               └── Stmt ── IfStmt
+    │                   ├── if
+    │                   ├── (
+    │                   ├── Expr
+    │                   │   ├── Arith
+    │                   │   │   ├── Term
+    │                   │   │   │   ├── Factor ── id ── score
+    │                   │   │   │   └── Term' ── ε
+    │                   │   │   └── Arith' ── ε
+    │                   │   └── RelTail
+    │                   │       ├── relop ── >=
+    │                   │       └── Arith
+    │                   │           ├── Term
+    │                   │           │   ├── Factor ── int_const ── 70
+    │                   │           │   └── Term' ── ε
+    │                   │           └── Arith' ── ε
+    │                   ├── )
+    │                   ├── Stmt
+    │                   │   ├── Assign
+    │                   │   │   ├── id ── grade
+    │                   │   │   └── AssignTail
+    │                   │   │       ├── =
+    │                   │   │       └── Expr
+    │                   │   │           ├── Arith
+    │                   │   │           │   ├── Term
+    │                   │   │           │   │   ├── Factor ── int_const ── 2
+    │                   │   │           │   │   └── Term' ── ε
+    │                   │   │           │   └── Arith' ── ε
+    │                   │   │           └── RelTail ── ε
+    │                   │   └── ;
+    │                   └── ElsePart
+    │                       ├── else
+    │                       └── Stmt
+    │                           ├── Assign
+    │                           │   ├── id ── grade
+    │                           │   └── AssignTail
+    │                           │       ├── =
+    │                           │       └── Expr
+    │                           │           ├── Arith
+    │                           │           │   ├── Term
+    │                           │           │   │   ├── Factor ── int_const ── 1
+    │                           │           │   │   └── Term' ── ε
+    │                           │           │   └── Arith' ── ε
+    │                           │           └── RelTail ── ε
+    │                           └── ;
+    └── StmtList
+        ├── Stmt ── IfStmt
+        │   ├── if
+        │   ├── (
+        │   ├── Expr
+        │   │   ├── Arith
+        │   │   │   ├── Term
+        │   │   │   │   ├── Factor ── id ── score
+        │   │   │   │   └── Term' ── ε
+        │   │   │   └── Arith' ── ε
+        │   │   └── RelTail
+        │   │       ├── relop ── >
+        │   │       └── Arith
+        │   │           ├── Term
+        │   │           │   ├── Factor ── int_const ── 50
+        │   │           │   └── Term' ── ε
+        │   │           └── Arith' ── ε
+        │   ├── )
+        │   ├── Stmt ── IfStmt
+        │   │   ├── if
+        │   │   ├── (
+        │   │   ├── Expr
+        │   │   │   ├── Arith
+        │   │   │   │   ├── Term
+        │   │   │   │   │   ├── Factor ── id ── score
+        │   │   │   │   │   └── Term' ── ε
+        │   │   │   │   └── Arith' ── ε
+        │   │   │   └── RelTail
+        │   │   │       ├── relop ── >
+        │   │   │       └── Arith
+        │   │   │           ├── Term
+        │   │   │           │   ├── Factor ── int_const ── 100
+        │   │   │           │   └── Term' ── ε
+        │   │   │           └── Arith' ── ε
+        │   │   ├── )
+        │   │   ├── Stmt
+        │   │   │   ├── Assign
+        │   │   │   │   ├── id ── bonus
+        │   │   │   │   └── AssignTail
+        │   │   │   │       ├── =
+        │   │   │   │       └── Expr
+        │   │   │   │           ├── Arith
+        │   │   │   │           │   ├── Term
+        │   │   │   │           │   │   ├── Factor ── int_const ── 10
+        │   │   │   │           │   │   └── Term' ── ε
+        │   │   │   │           │   └── Arith' ── ε
+        │   │   │   │           └── RelTail ── ε
+        │   │   │   └── ;
+        │   │   └── ElsePart
+        │   │       ├── else
+        │   │       └── Stmt
+        │   │           ├── Assign
+        │   │           │   ├── id ── bonus
+        │   │           │   └── AssignTail
+        │   │           │       ├── =
+        │   │           │       └── Expr
+        │   │           │           ├── Arith
+        │   │           │           │   ├── Term
+        │   │           │           │   │   ├── Factor ── int_const ── 5
+        │   │           │           │   │   └── Term' ── ε
+        │   │           │           │   └── Arith' ── ε
+        │   │           │           └── RelTail ── ε
+        │   │           └── ;
+        │   └── ElsePart ── ε
+        └── StmtList
+            ├── Stmt ── Decl
+            │   ├── Type ── float
+            │   ├── id ── t
+            │   ├── Init
+            │   │   ├── =
+            │   │   └── Expr
+            │   │       ├── Arith
+            │   │       │   ├── Term
+            │   │       │   │   ├── Factor ── float_const ── 1.5
+            │   │       │   │   └── Term' ── ε
+            │   │       │   └── Arith' ── ε
+            │   │       └── RelTail ── ε
+            │   ├── DeclTail ── ε
+            │   └── ;
+            └── StmtList
+                ├── Stmt ── IfStmt
+                │   ├── if
+                │   ├── (
+                │   ├── Expr
+                │   │   ├── Arith
+                │   │   │   ├── Term
+                │   │   │   │   ├── Factor ── id ── t
+                │   │   │   │   └── Term'
+                │   │   │   │       ├── *
+                │   │   │   │       ├── Factor ── int_const ── 2
+                │   │   │   │       └── Term' ── ε
+                │   │   │   └── Arith' ── ε
+                │   │   └── RelTail
+                │   │       ├── relop ── ==
+                │   │       └── Arith
+                │   │           ├── Term
+                │   │           │   ├── Factor ── float_const ── 3.0
+                │   │           │   └── Term' ── ε
+                │   │           └── Arith' ── ε
+                │   ├── )
+                │   ├── Stmt ── Block
+                │   │   ├── {
+                │   │   ├── StmtList
+                │   │   │   ├── Stmt
+                │   │   │   │   ├── Assign
+                │   │   │   │   │   ├── id ── t
+                │   │   │   │   │   └── AssignTail
+                │   │   │   │   │       ├── =
+                │   │   │   │   │       └── Expr
+                │   │   │   │   │           ├── Arith
+                │   │   │   │   │           │   ├── Term
+                │   │   │   │   │           │   │   ├── Factor ── id ── t
+                │   │   │   │   │           │   │   └── Term' ── ε
+                │   │   │   │   │           │   └── Arith'
+                │   │   │   │   │           │       ├── +
+                │   │   │   │   │           │       ├── Term
+                │   │   │   │   │           │       │   ├── Factor ── int_const ── 1
+                │   │   │   │   │           │       │   └── Term' ── ε
+                │   │   │   │   │           │       └── Arith' ── ε
+                │   │   │   │   │           └── RelTail ── ε
+                │   │   │   │   └── ;
+                │   │   │   └── StmtList ── ε
+                │   │   └── }
+                │   └── ElsePart ── ε
+                └── StmtList ── ε
+
+========================================================================
+PHASE 2 - SYNTAX TREE (AST)
+========================================================================
+Program
+├── =
+│   ├── int score
+│   └── 72
+├── =
+│   ├── int grade
+│   └── 0
+├── =
+│   ├── int bonus
+│   └── 0
+├── if-else
+│   ├── >=
+│   │   ├── score
+│   │   └── 90
+│   ├── =
+│   │   ├── grade
+│   │   └── 4
+│   └── if-else
+│       ├── >=
+│       │   ├── score
+│       │   └── 80
+│       ├── =
+│       │   ├── grade
+│       │   └── 3
+│       └── if-else
+│           ├── >=
+│           │   ├── score
+│           │   └── 70
+│           ├── =
+│           │   ├── grade
+│           │   └── 2
+│           └── =
+│               ├── grade
+│               └── 1
+├── if
+│   ├── >
+│   │   ├── score
+│   │   └── 50
+│   └── if-else
+│       ├── >
+│       │   ├── score
+│       │   └── 100
+│       ├── =
+│       │   ├── bonus
+│       │   └── 10
+│       └── =
+│           ├── bonus
+│           └── 5
+├── =
+│   ├── float t
+│   └── 1.5
+└── if
+    ├── ==
+    │   ├── *
+    │   │   ├── t
+    │   │   └── 2
+    │   └── 3.0
+    └── { } ── =
+        ├── t
+        └── +
+            ├── t
+            └── 1
+
+========================================================================
+PHASE 1/3 - SYMBOL TABLE
+========================================================================
+Name         Type    Scope        Declared  3AC name  Lines seen by scanner
+------------------------------------------------------------------------------
+score        int     global       2:5       score     2, 3, 4, 5, 9, 10
+grade        int     global       2:17      grade     2, 3, 4, 5, 6
+bonus        int     global       2:28      bonus     2, 10, 11
+t            float   global       13:7      t         13, 14
+
+========================================================================
+DIAGNOSTICS (lexical / syntax / semantic)
+========================================================================
+LEXICAL ERRORS
+  none
+
+SYNTAX ERRORS
+  none - the program is syntactically valid
+
+SEMANTIC ERRORS
+  none - the program is semantically valid
+
+========================================================================
+BONUS PHASE 4 - THREE-ADDRESS CODE
+========================================================================
+    score = 72
+    grade = 0
+    bonus = 0
+    t1 = score >= 90
+    ifFalse t1 goto L1
+    grade = 4
+    goto L2
+L1:
+    t2 = score >= 80
+    ifFalse t2 goto L3
+    grade = 3
+    goto L4
+L3:
+    t3 = score >= 70
+    ifFalse t3 goto L5
+    grade = 2
+    goto L6
+L5:
+    grade = 1
+L6:
+L4:
+L2:
+    t4 = score > 50
+    ifFalse t4 goto L7
+    t5 = score > 100
+    ifFalse t5 goto L8
+    bonus = 10
+    goto L9
+L8:
+    bonus = 5
+L9:
+L7:
+    t = 1.5
+    t6 = t * 2.0
+    t7 = t6 == 3.0
+    ifFalse t7 goto L10
+    t = t + 1.0
+L10:
+
+38 instructions.
+
+========================================================================
+BONUS PHASE 5 - OPTIMIZED THREE-ADDRESS CODE
+========================================================================
+    score = 72
+    grade = 0
+    bonus = 0
+    grade = 2
+    bonus = 5
+    t = 1.5
+    t = 2.5
+
+38 instructions before, 7 after optimization.
+
+Optimizations applied (in order):
+  constant propagation      t1 = score >= 90             =>  t1 = 72 >= 90
+  constant propagation      t6 = t * 2.0                 =>  t6 = 1.5 * 2.0
+  constant folding          t1 = 72 >= 90                =>  t1 = 0
+  constant folding          t6 = 1.5 * 2.0               =>  t6 = 3.0
+  constant propagation      ifFalse t1 goto L1           =>  ifFalse 0 goto L1
+  constant propagation      t7 = t6 == 3.0               =>  t7 = 3.0 == 3.0
+  constant folding          ifFalse 0 goto L1            =>  goto L1
+  constant folding          t7 = 3.0 == 3.0              =>  t7 = 1
+  dead-code elimination     t1 = 0                       =>  (removed)
+  dead-code elimination     grade = 4                    =>  (removed)
+  dead-code elimination     goto L2                      =>  (removed)
+  dead-code elimination     t6 = 3.0                     =>  (removed)
+  constant propagation      ifFalse t7 goto L10          =>  ifFalse 1 goto L10
+  constant folding          ifFalse 1 goto L10           =>  (removed)
+  dead-code elimination     goto L1                      =>  (removed)
+  dead-code elimination     L2:                          =>  (removed)
+  dead-code elimination     t7 = 1                       =>  (removed)
+  dead-code elimination     L10:                         =>  (removed)
+  constant propagation      t = t + 1.0                  =>  t = 1.5 + 1.0
+  constant folding          t = 1.5 + 1.0                =>  t = 2.5
+  dead-code elimination     L1:                          =>  (removed)
+  constant propagation      t2 = score >= 80             =>  t2 = 72 >= 80
+  constant folding          t2 = 72 >= 80                =>  t2 = 0
+  constant propagation      ifFalse t2 goto L3           =>  ifFalse 0 goto L3
+  constant folding          ifFalse 0 goto L3            =>  goto L3
+  dead-code elimination     t2 = 0                       =>  (removed)
+  dead-code elimination     grade = 3                    =>  (removed)
+  dead-code elimination     goto L4                      =>  (removed)
+  dead-code elimination     goto L3                      =>  (removed)
+  dead-code elimination     L4:                          =>  (removed)
+  dead-code elimination     L3:                          =>  (removed)
+  constant propagation      t3 = score >= 70             =>  t3 = 72 >= 70
+  constant folding          t3 = 72 >= 70                =>  t3 = 1
+  constant propagation      ifFalse t3 goto L5           =>  ifFalse 1 goto L5
+  constant folding          ifFalse 1 goto L5            =>  (removed)
+  dead-code elimination     t3 = 1                       =>  (removed)
+  dead-code elimination     L5:                          =>  (removed)
+  dead-code elimination     grade = 1                    =>  (removed)
+  dead-code elimination     goto L6                      =>  (removed)
+  dead-code elimination     L6:                          =>  (removed)
+  constant propagation      t4 = score > 50              =>  t4 = 72 > 50
+  constant folding          t4 = 72 > 50                 =>  t4 = 1
+  constant propagation      ifFalse t4 goto L7           =>  ifFalse 1 goto L7
+  constant folding          ifFalse 1 goto L7            =>  (removed)
+  dead-code elimination     t4 = 1                       =>  (removed)
+  dead-code elimination     L7:                          =>  (removed)
+  constant propagation      t5 = score > 100             =>  t5 = 72 > 100
+  constant folding          t5 = 72 > 100                =>  t5 = 0
+  constant propagation      ifFalse t5 goto L8           =>  ifFalse 0 goto L8
+  constant folding          ifFalse 0 goto L8            =>  goto L8
+  dead-code elimination     t5 = 0                       =>  (removed)
+  dead-code elimination     bonus = 10                   =>  (removed)
+  dead-code elimination     goto L9                      =>  (removed)
+  dead-code elimination     goto L8                      =>  (removed)
+  dead-code elimination     L9:                          =>  (removed)
+  dead-code elimination     L8:                          =>  (removed)
+
+Check: both versions were executed by a 3AC interpreter.
+  final values before optimization: score = 72, grade = 2, bonus = 5, t = 2.5
+  final values after optimization:  score = 72, grade = 2, bonus = 5, t = 2.5
+  => IDENTICAL - meaning preserved
+
+========================================================================
+RESULT
+========================================================================
+compiled successfully (no lexical, syntax or semantic errors)

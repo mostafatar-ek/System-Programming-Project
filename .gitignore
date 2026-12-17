@@ -1,0 +1,8 @@
+# build output (run `make` to rebuild)
+compiler
+*.o
+
+# macOS / Office / Python temp files
+.DS_Store
+~$*
+__pycache__/

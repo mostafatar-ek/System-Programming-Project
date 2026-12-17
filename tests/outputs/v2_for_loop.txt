@@ -1,0 +1,743 @@
+========================================================================
+SOURCE PROGRAM: tests/valid/v2_for_loop.c
+========================================================================
+  1 | /* v2: for loops (nested), blocks, i++ update, declaration in the for header */
+  2 | int sum = 0, n = 5;
+  3 | int i;
+  4 | for (i = 1; i <= n; i++) {
+  5 |     sum = sum + i * i;
+  6 | }
+  7 | int product = 1;
+  8 | for (int j = 1; j < 4; j = j + 1) {
+  9 |     for (int k = 0; k < 2; k++)
+ 10 |         product = product * 2;
+ 11 | }
+
+========================================================================
+PHASE 1 - TOKEN STREAM
+========================================================================
+   #  Line:Col  Token type   Lexeme
+--------------------------------------------
+   1  2:1       KEYWORD      int
+   2  2:5       IDENTIFIER   sum
+   3  2:9       ASSIGN_OP    =
+   4  2:11      INT_CONST    0
+   5  2:12      DELIMITER    ,
+   6  2:14      IDENTIFIER   n
+   7  2:16      ASSIGN_OP    =
+   8  2:18      INT_CONST    5
+   9  2:19      DELIMITER    ;
+  10  3:1       KEYWORD      int
+  11  3:5       IDENTIFIER   i
+  12  3:6       DELIMITER    ;
+  13  4:1       KEYWORD      for
+  14  4:5       DELIMITER    (
+  15  4:6       IDENTIFIER   i
+  16  4:8       ASSIGN_OP    =
+  17  4:10      INT_CONST    1
+  18  4:11      DELIMITER    ;
+  19  4:13      IDENTIFIER   i
+  20  4:15      REL_OP       <=
+  21  4:18      IDENTIFIER   n
+  22  4:19      DELIMITER    ;
+  23  4:21      IDENTIFIER   i
+  24  4:22      INC_OP       ++
+  25  4:24      DELIMITER    )
+  26  4:26      DELIMITER    {
+  27  5:5       IDENTIFIER   sum
+  28  5:9       ASSIGN_OP    =
+  29  5:11      IDENTIFIER   sum
+  30  5:15      ARITH_OP     +
+  31  5:17      IDENTIFIER   i
+  32  5:19      ARITH_OP     *
+  33  5:21      IDENTIFIER   i
+  34  5:22      DELIMITER    ;
+  35  6:1       DELIMITER    }
+  36  7:1       KEYWORD      int
+  37  7:5       IDENTIFIER   product
+  38  7:13      ASSIGN_OP    =
+  39  7:15      INT_CONST    1
+  40  7:16      DELIMITER    ;
+  41  8:1       KEYWORD      for
+  42  8:5       DELIMITER    (
+  43  8:6       KEYWORD      int
+  44  8:10      IDENTIFIER   j
+  45  8:12      ASSIGN_OP    =
+  46  8:14      INT_CONST    1
+  47  8:15      DELIMITER    ;
+  48  8:17      IDENTIFIER   j
+  49  8:19      REL_OP       <
+  50  8:21      INT_CONST    4
+  51  8:22      DELIMITER    ;
+  52  8:24      IDENTIFIER   j
+  53  8:26      ASSIGN_OP    =
+  54  8:28      IDENTIFIER   j
+  55  8:30      ARITH_OP     +
+  56  8:32      INT_CONST    1
+  57  8:33      DELIMITER    )
+  58  8:35      DELIMITER    {
+  59  9:5       KEYWORD      for
+  60  9:9       DELIMITER    (
+  61  9:10      KEYWORD      int
+  62  9:14      IDENTIFIER   k
+  63  9:16      ASSIGN_OP    =
+  64  9:18      INT_CONST    0
+  65  9:19      DELIMITER    ;
+  66  9:21      IDENTIFIER   k
+  67  9:23      REL_OP       <
+  68  9:25      INT_CONST    2
+  69  9:26      DELIMITER    ;
+  70  9:28      IDENTIFIER   k
+  71  9:29      INC_OP       ++
+  72  9:31      DELIMITER    )
+  73  10:9      IDENTIFIER   product
+  74  10:17     ASSIGN_OP    =
+  75  10:19     IDENTIFIER   product
+  76  10:27     ARITH_OP     *
+  77  10:29     INT_CONST    2
+  78  10:30     DELIMITER    ;
+  79  11:1      DELIMITER    }
+  80  12:1      EOF          $
+
+80 tokens (including EOF).
+
+========================================================================
+PHASE 2 - LEFT-MOST DERIVATION
+========================================================================
+Top-down (LL) parser, like Lec 4,5:
+  Predict: the first symbol of the stack is a nonterminal -> replace it with its production.
+  Match:   the first symbol is a terminal equal to the next input token -> remove both.
+  Accept:  the stack is empty and only $ is left in the input.
+
+Step  Rule  Parser Stack (first symbol on the left)                   Input                       Parser Action
+   1  P1    Program                                                   int sum = 0 , n = 5 ; ...   Predict Program → StmtList
+   2  P2    StmtList                                                  int sum = 0 , n = 5 ; ...   Predict StmtList → Stmt StmtList
+   3  P4    Stmt StmtList                                             int sum = 0 , n = 5 ; ...   Predict Stmt → Decl
+   4  P10   Decl StmtList                                             int sum = 0 , n = 5 ; ...   Predict Decl → Type id Init DeclTail ;
+   5  P15   Type id Init DeclTail ; StmtList                          int sum = 0 , n = 5 ; ...   Predict Type → int
+   6  -     int id Init DeclTail ; StmtList                           int sum = 0 , n = 5 ; ...   Match int
+   7  -     id Init DeclTail ; StmtList                               sum = 0 , n = 5 ; int ...   Match id (sum)
+   8  P11   Init DeclTail ; StmtList                                  = 0 , n = 5 ; int i ; ...   Predict Init → = Expr
+   9  -     = Expr DeclTail ; StmtList                                = 0 , n = 5 ; int i ; ...   Match =
+  10  P29   Expr DeclTail ; StmtList                                  0 , n = 5 ; int i ; ...     Predict Expr → Arith RelTail
+  11  P32   Arith RelTail DeclTail ; StmtList                         0 , n = 5 ; int i ; ...     Predict Arith → Term Arith'
+  12  P36   Term Arith' RelTail DeclTail ; StmtList                   0 , n = 5 ; int i ; ...     Predict Term → Factor Term'
+  13  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           0 , n = 5 ; int i ; ...     Predict Factor → int_const
+  14  -     int_const Term' Arith' RelTail DeclTail ; StmtList        0 , n = 5 ; int i ; ...     Match int_const (0)
+  15  P40   Term' Arith' RelTail DeclTail ; StmtList                  , n = 5 ; int i ; for ...   Predict Term' → ε
+  16  P35   Arith' RelTail DeclTail ; StmtList                        , n = 5 ; int i ; for ...   Predict Arith' → ε
+  17  P31   RelTail DeclTail ; StmtList                               , n = 5 ; int i ; for ...   Predict RelTail → ε
+  18  P13   DeclTail ; StmtList                                       , n = 5 ; int i ; for ...   Predict DeclTail → , id Init DeclTail
+  19  -     , id Init DeclTail ; StmtList                             , n = 5 ; int i ; for ...   Match ,
+  20  -     id Init DeclTail ; StmtList                               n = 5 ; int i ; for ( ...   Match id (n)
+  21  P11   Init DeclTail ; StmtList                                  = 5 ; int i ; for ( i ...   Predict Init → = Expr
+  22  -     = Expr DeclTail ; StmtList                                = 5 ; int i ; for ( i ...   Match =
+  23  P29   Expr DeclTail ; StmtList                                  5 ; int i ; for ( i = ...   Predict Expr → Arith RelTail
+  24  P32   Arith RelTail DeclTail ; StmtList                         5 ; int i ; for ( i = ...   Predict Arith → Term Arith'
+  25  P36   Term Arith' RelTail DeclTail ; StmtList                   5 ; int i ; for ( i = ...   Predict Term → Factor Term'
+  26  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           5 ; int i ; for ( i = ...   Predict Factor → int_const
+  27  -     int_const Term' Arith' RelTail DeclTail ; StmtList        5 ; int i ; for ( i = ...   Match int_const (5)
+  28  P40   Term' Arith' RelTail DeclTail ; StmtList                  ; int i ; for ( i = 1 ...   Predict Term' → ε
+  29  P35   Arith' RelTail DeclTail ; StmtList                        ; int i ; for ( i = 1 ...   Predict Arith' → ε
+  30  P31   RelTail DeclTail ; StmtList                               ; int i ; for ( i = 1 ...   Predict RelTail → ε
+  31  P14   DeclTail ; StmtList                                       ; int i ; for ( i = 1 ...   Predict DeclTail → ε
+  32  -     ; StmtList                                                ; int i ; for ( i = 1 ...   Match ;
+  33  P2    StmtList                                                  int i ; for ( i = 1 ; ...   Predict StmtList → Stmt StmtList
+  34  P4    Stmt StmtList                                             int i ; for ( i = 1 ; ...   Predict Stmt → Decl
+  35  P10   Decl StmtList                                             int i ; for ( i = 1 ; ...   Predict Decl → Type id Init DeclTail ;
+  36  P15   Type id Init DeclTail ; StmtList                          int i ; for ( i = 1 ; ...   Predict Type → int
+  37  -     int id Init DeclTail ; StmtList                           int i ; for ( i = 1 ; ...   Match int
+  38  -     id Init DeclTail ; StmtList                               i ; for ( i = 1 ; i <= ...  Match id (i)
+  39  P12   Init DeclTail ; StmtList                                  ; for ( i = 1 ; i <= n ...  Predict Init → ε
+  40  P14   DeclTail ; StmtList                                       ; for ( i = 1 ; i <= n ...  Predict DeclTail → ε
+  41  -     ; StmtList                                                ; for ( i = 1 ; i <= n ...  Match ;
+  42  P2    StmtList                                                  for ( i = 1 ; i <= n ; ...  Predict StmtList → Stmt StmtList
+  43  P6    Stmt StmtList                                             for ( i = 1 ; i <= n ; ...  Predict Stmt → ForStmt
+  44  P21   ForStmt StmtList                                          for ( i = 1 ; i <= n ; ...  Predict ForStmt → for ( ForInit ; Expr ; Assign ) Stmt
+  45  -     for ( ForInit ; Expr ; Assign ) Stmt StmtList             for ( i = 1 ; i <= n ; ...  Match for
+  46  -     ( ForInit ; Expr ; Assign ) Stmt StmtList                 ( i = 1 ; i <= n ; i ...    Match (
+  47  P23   ForInit ; Expr ; Assign ) Stmt StmtList                   i = 1 ; i <= n ; i ++ ...   Predict ForInit → Assign
+  48  P17   Assign ; Expr ; Assign ) Stmt StmtList                    i = 1 ; i <= n ; i ++ ...   Predict Assign → id AssignTail
+  49  -     id AssignTail ; Expr ; Assign ) Stmt StmtList             i = 1 ; i <= n ; i ++ ...   Match id (i)
+  50  P18   AssignTail ; Expr ; Assign ) Stmt StmtList                = 1 ; i <= n ; i ++ ) ...   Predict AssignTail → = Expr
+  51  -     = Expr ; Expr ; Assign ) Stmt StmtList                    = 1 ; i <= n ; i ++ ) ...   Match =
+  52  P29   Expr ; Expr ; Assign ) Stmt StmtList                      1 ; i <= n ; i ++ ) { ...   Predict Expr → Arith RelTail
+  53  P32   Arith RelTail ; Expr ; Assign ) Stmt StmtList             1 ; i <= n ; i ++ ) { ...   Predict Arith → Term Arith'
+  54  P36   Term Arith' RelTail ; Expr ; Assign ) Stmt StmtList       1 ; i <= n ; i ++ ) { ...   Predict Term → Factor Term'
+  55  P43   Factor Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList  1 ; i <= n ; i ++ ) { ...   Predict Factor → int_const
+  56  -     int_const Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList  1 ; i <= n ; i ++ ) { ...   Match int_const (1)
+  57  P40   Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList      ; i <= n ; i ++ ) { ...     Predict Term' → ε
+  58  P35   Arith' RelTail ; Expr ; Assign ) Stmt StmtList            ; i <= n ; i ++ ) { ...     Predict Arith' → ε
+  59  P31   RelTail ; Expr ; Assign ) Stmt StmtList                   ; i <= n ; i ++ ) { ...     Predict RelTail → ε
+  60  -     ; Expr ; Assign ) Stmt StmtList                           ; i <= n ; i ++ ) { ...     Match ;
+  61  P29   Expr ; Assign ) Stmt StmtList                             i <= n ; i ++ ) { sum ...   Predict Expr → Arith RelTail
+  62  P32   Arith RelTail ; Assign ) Stmt StmtList                    i <= n ; i ++ ) { sum ...   Predict Arith → Term Arith'
+  63  P36   Term Arith' RelTail ; Assign ) Stmt StmtList              i <= n ; i ++ ) { sum ...   Predict Term → Factor Term'
+  64  P42   Factor Term' Arith' RelTail ; Assign ) Stmt StmtList      i <= n ; i ++ ) { sum ...   Predict Factor → id
+  65  -     id Term' Arith' RelTail ; Assign ) Stmt StmtList          i <= n ; i ++ ) { sum ...   Match id (i)
+  66  P40   Term' Arith' RelTail ; Assign ) Stmt StmtList             <= n ; i ++ ) { sum = ...   Predict Term' → ε
+  67  P35   Arith' RelTail ; Assign ) Stmt StmtList                   <= n ; i ++ ) { sum = ...   Predict Arith' → ε
+  68  P30   RelTail ; Assign ) Stmt StmtList                          <= n ; i ++ ) { sum = ...   Predict RelTail → relop Arith
+  69  -     relop Arith ; Assign ) Stmt StmtList                      <= n ; i ++ ) { sum = ...   Match relop (<=)
+  70  P32   Arith ; Assign ) Stmt StmtList                            n ; i ++ ) { sum = sum ...  Predict Arith → Term Arith'
+  71  P36   Term Arith' ; Assign ) Stmt StmtList                      n ; i ++ ) { sum = sum ...  Predict Term → Factor Term'
+  72  P42   Factor Term' Arith' ; Assign ) Stmt StmtList              n ; i ++ ) { sum = sum ...  Predict Factor → id
+  73  -     id Term' Arith' ; Assign ) Stmt StmtList                  n ; i ++ ) { sum = sum ...  Match id (n)
+  74  P40   Term' Arith' ; Assign ) Stmt StmtList                     ; i ++ ) { sum = sum + ...  Predict Term' → ε
+  75  P35   Arith' ; Assign ) Stmt StmtList                           ; i ++ ) { sum = sum + ...  Predict Arith' → ε
+  76  -     ; Assign ) Stmt StmtList                                  ; i ++ ) { sum = sum + ...  Match ;
+  77  P17   Assign ) Stmt StmtList                                    i ++ ) { sum = sum + i ...  Predict Assign → id AssignTail
+  78  -     id AssignTail ) Stmt StmtList                             i ++ ) { sum = sum + i ...  Match id (i)
+  79  P19   AssignTail ) Stmt StmtList                                ++ ) { sum = sum + i * ...  Predict AssignTail → ++
+  80  -     ++ ) Stmt StmtList                                        ++ ) { sum = sum + i * ...  Match ++
+  81  -     ) Stmt StmtList                                           ) { sum = sum + i * i ...   Match )
+  82  P9    Stmt StmtList                                             { sum = sum + i * i ; ...   Predict Stmt → Block
+  83  P28   Block StmtList                                            { sum = sum + i * i ; ...   Predict Block → { StmtList }
+  84  -     { StmtList } StmtList                                     { sum = sum + i * i ; ...   Match {
+  85  P2    StmtList } StmtList                                       sum = sum + i * i ; } ...   Predict StmtList → Stmt StmtList
+  86  P5    Stmt StmtList } StmtList                                  sum = sum + i * i ; } ...   Predict Stmt → Assign ;
+  87  P17   Assign ; StmtList } StmtList                              sum = sum + i * i ; } ...   Predict Assign → id AssignTail
+  88  -     id AssignTail ; StmtList } StmtList                       sum = sum + i * i ; } ...   Match id (sum)
+  89  P18   AssignTail ; StmtList } StmtList                          = sum + i * i ; } int ...   Predict AssignTail → = Expr
+  90  -     = Expr ; StmtList } StmtList                              = sum + i * i ; } int ...   Match =
+  91  P29   Expr ; StmtList } StmtList                                sum + i * i ; } int ...     Predict Expr → Arith RelTail
+  92  P32   Arith RelTail ; StmtList } StmtList                       sum + i * i ; } int ...     Predict Arith → Term Arith'
+  93  P36   Term Arith' RelTail ; StmtList } StmtList                 sum + i * i ; } int ...     Predict Term → Factor Term'
+  94  P42   Factor Term' Arith' RelTail ; StmtList } StmtList         sum + i * i ; } int ...     Predict Factor → id
+  95  -     id Term' Arith' RelTail ; StmtList } StmtList             sum + i * i ; } int ...     Match id (sum)
+  96  P40   Term' Arith' RelTail ; StmtList } StmtList                + i * i ; } int ...         Predict Term' → ε
+  97  P33   Arith' RelTail ; StmtList } StmtList                      + i * i ; } int ...         Predict Arith' → + Term Arith'
+  98  -     + Term Arith' RelTail ; StmtList } StmtList               + i * i ; } int ...         Match +
+  99  P36   Term Arith' RelTail ; StmtList } StmtList                 i * i ; } int product ...   Predict Term → Factor Term'
+ 100  P42   Factor Term' Arith' RelTail ; StmtList } StmtList         i * i ; } int product ...   Predict Factor → id
+ 101  -     id Term' Arith' RelTail ; StmtList } StmtList             i * i ; } int product ...   Match id (i)
+ 102  P37   Term' Arith' RelTail ; StmtList } StmtList                * i ; } int product = ...   Predict Term' → * Factor Term'
+ 103  -     * Factor Term' Arith' RelTail ; StmtList } StmtList       * i ; } int product = ...   Match *
+ 104  P42   Factor Term' Arith' RelTail ; StmtList } StmtList         i ; } int product = 1 ...   Predict Factor → id
+ 105  -     id Term' Arith' RelTail ; StmtList } StmtList             i ; } int product = 1 ...   Match id (i)
+ 106  P40   Term' Arith' RelTail ; StmtList } StmtList                ; } int product = 1 ; ...   Predict Term' → ε
+ 107  P35   Arith' RelTail ; StmtList } StmtList                      ; } int product = 1 ; ...   Predict Arith' → ε
+ 108  P31   RelTail ; StmtList } StmtList                             ; } int product = 1 ; ...   Predict RelTail → ε
+ 109  -     ; StmtList } StmtList                                     ; } int product = 1 ; ...   Match ;
+ 110  P3    StmtList } StmtList                                       } int product = 1 ; ...     Predict StmtList → ε
+ 111  -     } StmtList                                                } int product = 1 ; ...     Match }
+ 112  P2    StmtList                                                  int product = 1 ; for ...   Predict StmtList → Stmt StmtList
+ 113  P4    Stmt StmtList                                             int product = 1 ; for ...   Predict Stmt → Decl
+ 114  P10   Decl StmtList                                             int product = 1 ; for ...   Predict Decl → Type id Init DeclTail ;
+ 115  P15   Type id Init DeclTail ; StmtList                          int product = 1 ; for ...   Predict Type → int
+ 116  -     int id Init DeclTail ; StmtList                           int product = 1 ; for ...   Match int
+ 117  -     id Init DeclTail ; StmtList                               product = 1 ; for ( ...     Match id (product)
+ 118  P11   Init DeclTail ; StmtList                                  = 1 ; for ( int j = 1 ...   Predict Init → = Expr
+ 119  -     = Expr DeclTail ; StmtList                                = 1 ; for ( int j = 1 ...   Match =
+ 120  P29   Expr DeclTail ; StmtList                                  1 ; for ( int j = 1 ; ...   Predict Expr → Arith RelTail
+ 121  P32   Arith RelTail DeclTail ; StmtList                         1 ; for ( int j = 1 ; ...   Predict Arith → Term Arith'
+ 122  P36   Term Arith' RelTail DeclTail ; StmtList                   1 ; for ( int j = 1 ; ...   Predict Term → Factor Term'
+ 123  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           1 ; for ( int j = 1 ; ...   Predict Factor → int_const
+ 124  -     int_const Term' Arith' RelTail DeclTail ; StmtList        1 ; for ( int j = 1 ; ...   Match int_const (1)
+ 125  P40   Term' Arith' RelTail DeclTail ; StmtList                  ; for ( int j = 1 ; j ...   Predict Term' → ε
+ 126  P35   Arith' RelTail DeclTail ; StmtList                        ; for ( int j = 1 ; j ...   Predict Arith' → ε
+ 127  P31   RelTail DeclTail ; StmtList                               ; for ( int j = 1 ; j ...   Predict RelTail → ε
+ 128  P14   DeclTail ; StmtList                                       ; for ( int j = 1 ; j ...   Predict DeclTail → ε
+ 129  -     ; StmtList                                                ; for ( int j = 1 ; j ...   Match ;
+ 130  P2    StmtList                                                  for ( int j = 1 ; j < ...   Predict StmtList → Stmt StmtList
+ 131  P6    Stmt StmtList                                             for ( int j = 1 ; j < ...   Predict Stmt → ForStmt
+ 132  P21   ForStmt StmtList                                          for ( int j = 1 ; j < ...   Predict ForStmt → for ( ForInit ; Expr ; Assign ) Stmt
+ 133  -     for ( ForInit ; Expr ; Assign ) Stmt StmtList             for ( int j = 1 ; j < ...   Match for
+ 134  -     ( ForInit ; Expr ; Assign ) Stmt StmtList                 ( int j = 1 ; j < 4 ; ...   Match (
+ 135  P22   ForInit ; Expr ; Assign ) Stmt StmtList                   int j = 1 ; j < 4 ; j ...   Predict ForInit → Type id = Expr
+ 136  P15   Type id = Expr ; Expr ; Assign ) Stmt StmtList            int j = 1 ; j < 4 ; j ...   Predict Type → int
+ 137  -     int id = Expr ; Expr ; Assign ) Stmt StmtList             int j = 1 ; j < 4 ; j ...   Match int
+ 138  -     id = Expr ; Expr ; Assign ) Stmt StmtList                 j = 1 ; j < 4 ; j = j ...   Match id (j)
+ 139  -     = Expr ; Expr ; Assign ) Stmt StmtList                    = 1 ; j < 4 ; j = j + ...   Match =
+ 140  P29   Expr ; Expr ; Assign ) Stmt StmtList                      1 ; j < 4 ; j = j + 1 ...   Predict Expr → Arith RelTail
+ 141  P32   Arith RelTail ; Expr ; Assign ) Stmt StmtList             1 ; j < 4 ; j = j + 1 ...   Predict Arith → Term Arith'
+ 142  P36   Term Arith' RelTail ; Expr ; Assign ) Stmt StmtList       1 ; j < 4 ; j = j + 1 ...   Predict Term → Factor Term'
+ 143  P43   Factor Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList  1 ; j < 4 ; j = j + 1 ...   Predict Factor → int_const
+ 144  -     int_const Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList  1 ; j < 4 ; j = j + 1 ...   Match int_const (1)
+ 145  P40   Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList      ; j < 4 ; j = j + 1 ) ...   Predict Term' → ε
+ 146  P35   Arith' RelTail ; Expr ; Assign ) Stmt StmtList            ; j < 4 ; j = j + 1 ) ...   Predict Arith' → ε
+ 147  P31   RelTail ; Expr ; Assign ) Stmt StmtList                   ; j < 4 ; j = j + 1 ) ...   Predict RelTail → ε
+ 148  -     ; Expr ; Assign ) Stmt StmtList                           ; j < 4 ; j = j + 1 ) ...   Match ;
+ 149  P29   Expr ; Assign ) Stmt StmtList                             j < 4 ; j = j + 1 ) { ...   Predict Expr → Arith RelTail
+ 150  P32   Arith RelTail ; Assign ) Stmt StmtList                    j < 4 ; j = j + 1 ) { ...   Predict Arith → Term Arith'
+ 151  P36   Term Arith' RelTail ; Assign ) Stmt StmtList              j < 4 ; j = j + 1 ) { ...   Predict Term → Factor Term'
+ 152  P42   Factor Term' Arith' RelTail ; Assign ) Stmt StmtList      j < 4 ; j = j + 1 ) { ...   Predict Factor → id
+ 153  -     id Term' Arith' RelTail ; Assign ) Stmt StmtList          j < 4 ; j = j + 1 ) { ...   Match id (j)
+ 154  P40   Term' Arith' RelTail ; Assign ) Stmt StmtList             < 4 ; j = j + 1 ) { ...     Predict Term' → ε
+ 155  P35   Arith' RelTail ; Assign ) Stmt StmtList                   < 4 ; j = j + 1 ) { ...     Predict Arith' → ε
+ 156  P30   RelTail ; Assign ) Stmt StmtList                          < 4 ; j = j + 1 ) { ...     Predict RelTail → relop Arith
+ 157  -     relop Arith ; Assign ) Stmt StmtList                      < 4 ; j = j + 1 ) { ...     Match relop (<)
+ 158  P32   Arith ; Assign ) Stmt StmtList                            4 ; j = j + 1 ) { for ...   Predict Arith → Term Arith'
+ 159  P36   Term Arith' ; Assign ) Stmt StmtList                      4 ; j = j + 1 ) { for ...   Predict Term → Factor Term'
+ 160  P43   Factor Term' Arith' ; Assign ) Stmt StmtList              4 ; j = j + 1 ) { for ...   Predict Factor → int_const
+ 161  -     int_const Term' Arith' ; Assign ) Stmt StmtList           4 ; j = j + 1 ) { for ...   Match int_const (4)
+ 162  P40   Term' Arith' ; Assign ) Stmt StmtList                     ; j = j + 1 ) { for ( ...   Predict Term' → ε
+ 163  P35   Arith' ; Assign ) Stmt StmtList                           ; j = j + 1 ) { for ( ...   Predict Arith' → ε
+ 164  -     ; Assign ) Stmt StmtList                                  ; j = j + 1 ) { for ( ...   Match ;
+ 165  P17   Assign ) Stmt StmtList                                    j = j + 1 ) { for ( ...     Predict Assign → id AssignTail
+ 166  -     id AssignTail ) Stmt StmtList                             j = j + 1 ) { for ( ...     Match id (j)
+ 167  P18   AssignTail ) Stmt StmtList                                = j + 1 ) { for ( int ...   Predict AssignTail → = Expr
+ 168  -     = Expr ) Stmt StmtList                                    = j + 1 ) { for ( int ...   Match =
+ 169  P29   Expr ) Stmt StmtList                                      j + 1 ) { for ( int k ...   Predict Expr → Arith RelTail
+ 170  P32   Arith RelTail ) Stmt StmtList                             j + 1 ) { for ( int k ...   Predict Arith → Term Arith'
+ 171  P36   Term Arith' RelTail ) Stmt StmtList                       j + 1 ) { for ( int k ...   Predict Term → Factor Term'
+ 172  P42   Factor Term' Arith' RelTail ) Stmt StmtList               j + 1 ) { for ( int k ...   Predict Factor → id
+ 173  -     id Term' Arith' RelTail ) Stmt StmtList                   j + 1 ) { for ( int k ...   Match id (j)
+ 174  P40   Term' Arith' RelTail ) Stmt StmtList                      + 1 ) { for ( int k = ...   Predict Term' → ε
+ 175  P33   Arith' RelTail ) Stmt StmtList                            + 1 ) { for ( int k = ...   Predict Arith' → + Term Arith'
+ 176  -     + Term Arith' RelTail ) Stmt StmtList                     + 1 ) { for ( int k = ...   Match +
+ 177  P36   Term Arith' RelTail ) Stmt StmtList                       1 ) { for ( int k = 0 ...   Predict Term → Factor Term'
+ 178  P43   Factor Term' Arith' RelTail ) Stmt StmtList               1 ) { for ( int k = 0 ...   Predict Factor → int_const
+ 179  -     int_const Term' Arith' RelTail ) Stmt StmtList            1 ) { for ( int k = 0 ...   Match int_const (1)
+ 180  P40   Term' Arith' RelTail ) Stmt StmtList                      ) { for ( int k = 0 ; ...   Predict Term' → ε
+ 181  P35   Arith' RelTail ) Stmt StmtList                            ) { for ( int k = 0 ; ...   Predict Arith' → ε
+ 182  P31   RelTail ) Stmt StmtList                                   ) { for ( int k = 0 ; ...   Predict RelTail → ε
+ 183  -     ) Stmt StmtList                                           ) { for ( int k = 0 ; ...   Match )
+ 184  P9    Stmt StmtList                                             { for ( int k = 0 ; k ...   Predict Stmt → Block
+ 185  P28   Block StmtList                                            { for ( int k = 0 ; k ...   Predict Block → { StmtList }
+ 186  -     { StmtList } StmtList                                     { for ( int k = 0 ; k ...   Match {
+ 187  P2    StmtList } StmtList                                       for ( int k = 0 ; k < ...   Predict StmtList → Stmt StmtList
+ 188  P6    Stmt StmtList } StmtList                                  for ( int k = 0 ; k < ...   Predict Stmt → ForStmt
+ 189  P21   ForStmt StmtList } StmtList                               for ( int k = 0 ; k < ...   Predict ForStmt → for ( ForInit ; Expr ; Assign ) Stmt
+ 190  -     for ( ForInit ; Expr ; Assign ) Stmt StmtList } StmtList  for ( int k = 0 ; k < ...   Match for
+ 191  -     ( ForInit ; Expr ; Assign ) Stmt StmtList } StmtList      ( int k = 0 ; k < 2 ; ...   Match (
+ 192  P22   ForInit ; Expr ; Assign ) Stmt StmtList } StmtList        int k = 0 ; k < 2 ; k ...   Predict ForInit → Type id = Expr
+ 193  P15   Type id = Expr ; Expr ; Assign ) Stmt StmtList } StmtList  int k = 0 ; k < 2 ; k ...   Predict Type → int
+ 194  -     int id = Expr ; Expr ; Assign ) Stmt StmtList } StmtList  int k = 0 ; k < 2 ; k ...   Match int
+ 195  -     id = Expr ; Expr ; Assign ) Stmt StmtList } StmtList      k = 0 ; k < 2 ; k ++ ) ...  Match id (k)
+ 196  -     = Expr ; Expr ; Assign ) Stmt StmtList } StmtList         = 0 ; k < 2 ; k ++ ) ...    Match =
+ 197  P29   Expr ; Expr ; Assign ) Stmt StmtList } StmtList           0 ; k < 2 ; k ++ ) ...      Predict Expr → Arith RelTail
+ 198  P32   Arith RelTail ; Expr ; Assign ) Stmt StmtList } StmtList  0 ; k < 2 ; k ++ ) ...      Predict Arith → Term Arith'
+ 199  P36   Term Arith' RelTail ; Expr ; Assign ) Stmt StmtList } StmtList  0 ; k < 2 ; k ++ ) ...      Predict Term → Factor Term'
+ 200  P43   Factor Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList } StmtList  0 ; k < 2 ; k ++ ) ...      Predict Factor → int_const
+ 201  -     int_const Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList } StmtList  0 ; k < 2 ; k ++ ) ...      Match int_const (0)
+ 202  P40   Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList } StmtList  ; k < 2 ; k ++ ) ...        Predict Term' → ε
+ 203  P35   Arith' RelTail ; Expr ; Assign ) Stmt StmtList } StmtList  ; k < 2 ; k ++ ) ...        Predict Arith' → ε
+ 204  P31   RelTail ; Expr ; Assign ) Stmt StmtList } StmtList        ; k < 2 ; k ++ ) ...        Predict RelTail → ε
+ 205  -     ; Expr ; Assign ) Stmt StmtList } StmtList                ; k < 2 ; k ++ ) ...        Match ;
+ 206  P29   Expr ; Assign ) Stmt StmtList } StmtList                  k < 2 ; k ++ ) product ...  Predict Expr → Arith RelTail
+ 207  P32   Arith RelTail ; Assign ) Stmt StmtList } StmtList         k < 2 ; k ++ ) product ...  Predict Arith → Term Arith'
+ 208  P36   Term Arith' RelTail ; Assign ) Stmt StmtList } StmtList   k < 2 ; k ++ ) product ...  Predict Term → Factor Term'
+ 209  P42   Factor Term' Arith' RelTail ; Assign ) Stmt StmtList } StmtList  k < 2 ; k ++ ) product ...  Predict Factor → id
+ 210  -     id Term' Arith' RelTail ; Assign ) Stmt StmtList } StmtList  k < 2 ; k ++ ) product ...  Match id (k)
+ 211  P40   Term' Arith' RelTail ; Assign ) Stmt StmtList } StmtList  < 2 ; k ++ ) product = ...  Predict Term' → ε
+ 212  P35   Arith' RelTail ; Assign ) Stmt StmtList } StmtList        < 2 ; k ++ ) product = ...  Predict Arith' → ε
+ 213  P30   RelTail ; Assign ) Stmt StmtList } StmtList               < 2 ; k ++ ) product = ...  Predict RelTail → relop Arith
+ 214  -     relop Arith ; Assign ) Stmt StmtList } StmtList           < 2 ; k ++ ) product = ...  Match relop (<)
+ 215  P32   Arith ; Assign ) Stmt StmtList } StmtList                 2 ; k ++ ) product = ...    Predict Arith → Term Arith'
+ 216  P36   Term Arith' ; Assign ) Stmt StmtList } StmtList           2 ; k ++ ) product = ...    Predict Term → Factor Term'
+ 217  P43   Factor Term' Arith' ; Assign ) Stmt StmtList } StmtList   2 ; k ++ ) product = ...    Predict Factor → int_const
+ 218  -     int_const Term' Arith' ; Assign ) Stmt StmtList } StmtList  2 ; k ++ ) product = ...    Match int_const (2)
+ 219  P40   Term' Arith' ; Assign ) Stmt StmtList } StmtList          ; k ++ ) product = ...      Predict Term' → ε
+ 220  P35   Arith' ; Assign ) Stmt StmtList } StmtList                ; k ++ ) product = ...      Predict Arith' → ε
+ 221  -     ; Assign ) Stmt StmtList } StmtList                       ; k ++ ) product = ...      Match ;
+ 222  P17   Assign ) Stmt StmtList } StmtList                         k ++ ) product = ...        Predict Assign → id AssignTail
+ 223  -     id AssignTail ) Stmt StmtList } StmtList                  k ++ ) product = ...        Match id (k)
+ 224  P19   AssignTail ) Stmt StmtList } StmtList                     ++ ) product = product ...  Predict AssignTail → ++
+ 225  -     ++ ) Stmt StmtList } StmtList                             ++ ) product = product ...  Match ++
+ 226  -     ) Stmt StmtList } StmtList                                ) product = product * ...   Match )
+ 227  P5    Stmt StmtList } StmtList                                  product = product * 2 ...   Predict Stmt → Assign ;
+ 228  P17   Assign ; StmtList } StmtList                              product = product * 2 ...   Predict Assign → id AssignTail
+ 229  -     id AssignTail ; StmtList } StmtList                       product = product * 2 ...   Match id (product)
+ 230  P18   AssignTail ; StmtList } StmtList                          = product * 2 ; } $         Predict AssignTail → = Expr
+ 231  -     = Expr ; StmtList } StmtList                              = product * 2 ; } $         Match =
+ 232  P29   Expr ; StmtList } StmtList                                product * 2 ; } $           Predict Expr → Arith RelTail
+ 233  P32   Arith RelTail ; StmtList } StmtList                       product * 2 ; } $           Predict Arith → Term Arith'
+ 234  P36   Term Arith' RelTail ; StmtList } StmtList                 product * 2 ; } $           Predict Term → Factor Term'
+ 235  P42   Factor Term' Arith' RelTail ; StmtList } StmtList         product * 2 ; } $           Predict Factor → id
+ 236  -     id Term' Arith' RelTail ; StmtList } StmtList             product * 2 ; } $           Match id (product)
+ 237  P37   Term' Arith' RelTail ; StmtList } StmtList                * 2 ; } $                   Predict Term' → * Factor Term'
+ 238  -     * Factor Term' Arith' RelTail ; StmtList } StmtList       * 2 ; } $                   Match *
+ 239  P43   Factor Term' Arith' RelTail ; StmtList } StmtList         2 ; } $                     Predict Factor → int_const
+ 240  -     int_const Term' Arith' RelTail ; StmtList } StmtList      2 ; } $                     Match int_const (2)
+ 241  P40   Term' Arith' RelTail ; StmtList } StmtList                ; } $                       Predict Term' → ε
+ 242  P35   Arith' RelTail ; StmtList } StmtList                      ; } $                       Predict Arith' → ε
+ 243  P31   RelTail ; StmtList } StmtList                             ; } $                       Predict RelTail → ε
+ 244  -     ; StmtList } StmtList                                     ; } $                       Match ;
+ 245  P3    StmtList } StmtList                                       } $                         Predict StmtList → ε
+ 246  -     } StmtList                                                } $                         Match }
+ 247  P3    StmtList                                                  $                           Predict StmtList → ε
+ 248  -     Empty                                                     $                           Accept
+
+ACCEPTED after 247 steps (168 predict + 79 match): the token stream is derived from the start symbol Program.
+
+========================================================================
+PHASE 2 - PARSE TREE
+========================================================================
+Program ── StmtList
+├── Stmt ── Decl
+│   ├── Type ── int
+│   ├── id ── sum
+│   ├── Init
+│   │   ├── =
+│   │   └── Expr
+│   │       ├── Arith
+│   │       │   ├── Term
+│   │       │   │   ├── Factor ── int_const ── 0
+│   │       │   │   └── Term' ── ε
+│   │       │   └── Arith' ── ε
+│   │       └── RelTail ── ε
+│   ├── DeclTail
+│   │   ├── ,
+│   │   ├── id ── n
+│   │   ├── Init
+│   │   │   ├── =
+│   │   │   └── Expr
+│   │   │       ├── Arith
+│   │   │       │   ├── Term
+│   │   │       │   │   ├── Factor ── int_const ── 5
+│   │   │       │   │   └── Term' ── ε
+│   │   │       │   └── Arith' ── ε
+│   │   │       └── RelTail ── ε
+│   │   └── DeclTail ── ε
+│   └── ;
+└── StmtList
+    ├── Stmt ── Decl
+    │   ├── Type ── int
+    │   ├── id ── i
+    │   ├── Init ── ε
+    │   ├── DeclTail ── ε
+    │   └── ;
+    └── StmtList
+        ├── Stmt ── ForStmt
+        │   ├── for
+        │   ├── (
+        │   ├── ForInit ── Assign
+        │   │   ├── id ── i
+        │   │   └── AssignTail
+        │   │       ├── =
+        │   │       └── Expr
+        │   │           ├── Arith
+        │   │           │   ├── Term
+        │   │           │   │   ├── Factor ── int_const ── 1
+        │   │           │   │   └── Term' ── ε
+        │   │           │   └── Arith' ── ε
+        │   │           └── RelTail ── ε
+        │   ├── ;
+        │   ├── Expr
+        │   │   ├── Arith
+        │   │   │   ├── Term
+        │   │   │   │   ├── Factor ── id ── i
+        │   │   │   │   └── Term' ── ε
+        │   │   │   └── Arith' ── ε
+        │   │   └── RelTail
+        │   │       ├── relop ── <=
+        │   │       └── Arith
+        │   │           ├── Term
+        │   │           │   ├── Factor ── id ── n
+        │   │           │   └── Term' ── ε
+        │   │           └── Arith' ── ε
+        │   ├── ;
+        │   ├── Assign
+        │   │   ├── id ── i
+        │   │   └── AssignTail ── ++
+        │   ├── )
+        │   └── Stmt ── Block
+        │       ├── {
+        │       ├── StmtList
+        │       │   ├── Stmt
+        │       │   │   ├── Assign
+        │       │   │   │   ├── id ── sum
+        │       │   │   │   └── AssignTail
+        │       │   │   │       ├── =
+        │       │   │   │       └── Expr
+        │       │   │   │           ├── Arith
+        │       │   │   │           │   ├── Term
+        │       │   │   │           │   │   ├── Factor ── id ── sum
+        │       │   │   │           │   │   └── Term' ── ε
+        │       │   │   │           │   └── Arith'
+        │       │   │   │           │       ├── +
+        │       │   │   │           │       ├── Term
+        │       │   │   │           │       │   ├── Factor ── id ── i
+        │       │   │   │           │       │   └── Term'
+        │       │   │   │           │       │       ├── *
+        │       │   │   │           │       │       ├── Factor ── id ── i
+        │       │   │   │           │       │       └── Term' ── ε
+        │       │   │   │           │       └── Arith' ── ε
+        │       │   │   │           └── RelTail ── ε
+        │       │   │   └── ;
+        │       │   └── StmtList ── ε
+        │       └── }
+        └── StmtList
+            ├── Stmt ── Decl
+            │   ├── Type ── int
+            │   ├── id ── product
+            │   ├── Init
+            │   │   ├── =
+            │   │   └── Expr
+            │   │       ├── Arith
+            │   │       │   ├── Term
+            │   │       │   │   ├── Factor ── int_const ── 1
+            │   │       │   │   └── Term' ── ε
+            │   │       │   └── Arith' ── ε
+            │   │       └── RelTail ── ε
+            │   ├── DeclTail ── ε
+            │   └── ;
+            └── StmtList
+                ├── Stmt ── ForStmt
+                │   ├── for
+                │   ├── (
+                │   ├── ForInit
+                │   │   ├── Type ── int
+                │   │   ├── id ── j
+                │   │   ├── =
+                │   │   └── Expr
+                │   │       ├── Arith
+                │   │       │   ├── Term
+                │   │       │   │   ├── Factor ── int_const ── 1
+                │   │       │   │   └── Term' ── ε
+                │   │       │   └── Arith' ── ε
+                │   │       └── RelTail ── ε
+                │   ├── ;
+                │   ├── Expr
+                │   │   ├── Arith
+                │   │   │   ├── Term
+                │   │   │   │   ├── Factor ── id ── j
+                │   │   │   │   └── Term' ── ε
+                │   │   │   └── Arith' ── ε
+                │   │   └── RelTail
+                │   │       ├── relop ── <
+                │   │       └── Arith
+                │   │           ├── Term
+                │   │           │   ├── Factor ── int_const ── 4
+                │   │           │   └── Term' ── ε
+                │   │           └── Arith' ── ε
+                │   ├── ;
+                │   ├── Assign
+                │   │   ├── id ── j
+                │   │   └── AssignTail
+                │   │       ├── =
+                │   │       └── Expr
+                │   │           ├── Arith
+                │   │           │   ├── Term
+                │   │           │   │   ├── Factor ── id ── j
+                │   │           │   │   └── Term' ── ε
+                │   │           │   └── Arith'
+                │   │           │       ├── +
+                │   │           │       ├── Term
+                │   │           │       │   ├── Factor ── int_const ── 1
+                │   │           │       │   └── Term' ── ε
+                │   │           │       └── Arith' ── ε
+                │   │           └── RelTail ── ε
+                │   ├── )
+                │   └── Stmt ── Block
+                │       ├── {
+                │       ├── StmtList
+                │       │   ├── Stmt ── ForStmt
+                │       │   │   ├── for
+                │       │   │   ├── (
+                │       │   │   ├── ForInit
+                │       │   │   │   ├── Type ── int
+                │       │   │   │   ├── id ── k
+                │       │   │   │   ├── =
+                │       │   │   │   └── Expr
+                │       │   │   │       ├── Arith
+                │       │   │   │       │   ├── Term
+                │       │   │   │       │   │   ├── Factor ── int_const ── 0
+                │       │   │   │       │   │   └── Term' ── ε
+                │       │   │   │       │   └── Arith' ── ε
+                │       │   │   │       └── RelTail ── ε
+                │       │   │   ├── ;
+                │       │   │   ├── Expr
+                │       │   │   │   ├── Arith
+                │       │   │   │   │   ├── Term
+                │       │   │   │   │   │   ├── Factor ── id ── k
+                │       │   │   │   │   │   └── Term' ── ε
+                │       │   │   │   │   └── Arith' ── ε
+                │       │   │   │   └── RelTail
+                │       │   │   │       ├── relop ── <
+                │       │   │   │       └── Arith
+                │       │   │   │           ├── Term
+                │       │   │   │           │   ├── Factor ── int_const ── 2
+                │       │   │   │           │   └── Term' ── ε
+                │       │   │   │           └── Arith' ── ε
+                │       │   │   ├── ;
+                │       │   │   ├── Assign
+                │       │   │   │   ├── id ── k
+                │       │   │   │   └── AssignTail ── ++
+                │       │   │   ├── )
+                │       │   │   └── Stmt
+                │       │   │       ├── Assign
+                │       │   │       │   ├── id ── product
+                │       │   │       │   └── AssignTail
+                │       │   │       │       ├── =
+                │       │   │       │       └── Expr
+                │       │   │       │           ├── Arith
+                │       │   │       │           │   ├── Term
+                │       │   │       │           │   │   ├── Factor ── id ── product
+                │       │   │       │           │   │   └── Term'
+                │       │   │       │           │   │       ├── *
+                │       │   │       │           │   │       ├── Factor ── int_const ── 2
+                │       │   │       │           │   │       └── Term' ── ε
+                │       │   │       │           │   └── Arith' ── ε
+                │       │   │       │           └── RelTail ── ε
+                │       │   │       └── ;
+                │       │   └── StmtList ── ε
+                │       └── }
+                └── StmtList ── ε
+
+========================================================================
+PHASE 2 - SYNTAX TREE (AST)
+========================================================================
+Program
+├── =
+│   ├── int sum
+│   └── 0
+├── =
+│   ├── int n
+│   └── 5
+├── int i
+├── for
+│   ├── =
+│   │   ├── i
+│   │   └── 1
+│   ├── <=
+│   │   ├── i
+│   │   └── n
+│   ├── =
+│   │   ├── i
+│   │   └── +
+│   │       ├── i
+│   │       └── 1
+│   └── { } ── =
+│       ├── sum
+│       └── +
+│           ├── sum
+│           └── *
+│               ├── i
+│               └── i
+├── =
+│   ├── int product
+│   └── 1
+└── for
+    ├── =
+    │   ├── int j
+    │   └── 1
+    ├── <
+    │   ├── j
+    │   └── 4
+    ├── =
+    │   ├── j
+    │   └── +
+    │       ├── j
+    │       └── 1
+    └── { } ── for
+        ├── =
+        │   ├── int k
+        │   └── 0
+        ├── <
+        │   ├── k
+        │   └── 2
+        ├── =
+        │   ├── k
+        │   └── +
+        │       ├── k
+        │       └── 1
+        └── =
+            ├── product
+            └── *
+                ├── product
+                └── 2
+
+========================================================================
+PHASE 1/3 - SYMBOL TABLE
+========================================================================
+Name         Type    Scope        Declared  3AC name  Lines seen by scanner
+------------------------------------------------------------------------------
+sum          int     global       2:5       sum       2, 5
+n            int     global       2:14      n         2, 4
+i            int     global       3:5       i         3, 4, 5
+product      int     global       7:5       product   7, 10
+j            int     for@8        8:10      j         8
+k            int     for@9        9:14      k         9
+
+========================================================================
+DIAGNOSTICS (lexical / syntax / semantic)
+========================================================================
+LEXICAL ERRORS
+  none
+
+SYNTAX ERRORS
+  none - the program is syntactically valid
+
+SEMANTIC ERRORS
+  none - the program is semantically valid
+
+========================================================================
+BONUS PHASE 4 - THREE-ADDRESS CODE
+========================================================================
+    sum = 0
+    n = 5
+    i = 1
+L1:
+    t1 = i <= n
+    ifFalse t1 goto L2
+    t2 = i * i
+    sum = sum + t2
+    i = i + 1
+    goto L1
+L2:
+    product = 1
+    j = 1
+L3:
+    t3 = j < 4
+    ifFalse t3 goto L4
+    k = 0
+L5:
+    t4 = k < 2
+    ifFalse t4 goto L6
+    product = product * 2
+    k = k + 1
+    goto L5
+L6:
+    j = j + 1
+    goto L3
+L4:
+
+27 instructions.
+
+========================================================================
+BONUS PHASE 5 - OPTIMIZED THREE-ADDRESS CODE
+========================================================================
+    sum = 0
+    n = 5
+    i = 1
+L1:
+    t1 = i <= n
+    ifFalse t1 goto L2
+    t2 = i * i
+    sum = sum + t2
+    i = i + 1
+    goto L1
+L2:
+    product = 1
+    j = 1
+L3:
+    t3 = j < 4
+    ifFalse t3 goto L4
+    k = 0
+L5:
+    t4 = k < 2
+    ifFalse t4 goto L6
+    product = product + product
+    k = k + 1
+    goto L5
+L6:
+    j = j + 1
+    goto L3
+L4:
+
+27 instructions before, 27 after optimization.
+
+Optimizations applied (in order):
+  strength reduction        product = product * 2        =>  product = product + product
+
+Check: both versions were executed by a 3AC interpreter.
+  final values before optimization: sum = 55, n = 5, i = 6, product = 64, j = 4, k = 2
+  final values after optimization:  sum = 55, n = 5, i = 6, product = 64, j = 4, k = 2
+  => IDENTICAL - meaning preserved
+
+========================================================================
+RESULT
+========================================================================
+compiled successfully (no lexical, syntax or semantic errors)

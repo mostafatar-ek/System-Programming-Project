@@ -1,0 +1,145 @@
+========================================================================
+SOURCE PROGRAM: tests/syntax/s3_bad_for_header.c
+========================================================================
+  1 | int i, sum = 0;
+  2 | for (i = 0, i < 10; i++) {
+  3 |     sum = sum + i;
+  4 | }
+
+========================================================================
+PHASE 1 - TOKEN STREAM
+========================================================================
+   #  Line:Col  Token type   Lexeme
+--------------------------------------------
+   1  1:1       KEYWORD      int
+   2  1:5       IDENTIFIER   i
+   3  1:6       DELIMITER    ,
+   4  1:8       IDENTIFIER   sum
+   5  1:12      ASSIGN_OP    =
+   6  1:14      INT_CONST    0
+   7  1:15      DELIMITER    ;
+   8  2:1       KEYWORD      for
+   9  2:5       DELIMITER    (
+  10  2:6       IDENTIFIER   i
+  11  2:8       ASSIGN_OP    =
+  12  2:10      INT_CONST    0
+  13  2:11      DELIMITER    ,
+  14  2:13      IDENTIFIER   i
+  15  2:15      REL_OP       <
+  16  2:17      INT_CONST    10
+  17  2:19      DELIMITER    ;
+  18  2:21      IDENTIFIER   i
+  19  2:22      INC_OP       ++
+  20  2:24      DELIMITER    )
+  21  2:26      DELIMITER    {
+  22  3:5       IDENTIFIER   sum
+  23  3:9       ASSIGN_OP    =
+  24  3:11      IDENTIFIER   sum
+  25  3:15      ARITH_OP     +
+  26  3:17      IDENTIFIER   i
+  27  3:18      DELIMITER    ;
+  28  4:1       DELIMITER    }
+  29  5:1       EOF          $
+
+29 tokens (including EOF).
+
+========================================================================
+PHASE 2 - LEFT-MOST DERIVATION
+========================================================================
+Top-down (LL) parser, like Lec 4,5:
+  Predict: the first symbol of the stack is a nonterminal -> replace it with its production.
+  Match:   the first symbol is a terminal equal to the next input token -> remove both.
+  Accept:  the stack is empty and only $ is left in the input.
+
+Step  Rule  Parser Stack (first symbol on the left)                   Input                       Parser Action
+   1  P1    Program                                                   int i , sum = 0 ; for ...   Predict Program → StmtList
+   2  P2    StmtList                                                  int i , sum = 0 ; for ...   Predict StmtList → Stmt StmtList
+   3  P4    Stmt StmtList                                             int i , sum = 0 ; for ...   Predict Stmt → Decl
+   4  P10   Decl StmtList                                             int i , sum = 0 ; for ...   Predict Decl → Type id Init DeclTail ;
+   5  P15   Type id Init DeclTail ; StmtList                          int i , sum = 0 ; for ...   Predict Type → int
+   6  -     int id Init DeclTail ; StmtList                           int i , sum = 0 ; for ...   Match int
+   7  -     id Init DeclTail ; StmtList                               i , sum = 0 ; for ( i ...   Match id (i)
+   8  P12   Init DeclTail ; StmtList                                  , sum = 0 ; for ( i = ...   Predict Init → ε
+   9  P13   DeclTail ; StmtList                                       , sum = 0 ; for ( i = ...   Predict DeclTail → , id Init DeclTail
+  10  -     , id Init DeclTail ; StmtList                             , sum = 0 ; for ( i = ...   Match ,
+  11  -     id Init DeclTail ; StmtList                               sum = 0 ; for ( i = 0 ...   Match id (sum)
+  12  P11   Init DeclTail ; StmtList                                  = 0 ; for ( i = 0 , i ...   Predict Init → = Expr
+  13  -     = Expr DeclTail ; StmtList                                = 0 ; for ( i = 0 , i ...   Match =
+  14  P29   Expr DeclTail ; StmtList                                  0 ; for ( i = 0 , i < ...   Predict Expr → Arith RelTail
+  15  P32   Arith RelTail DeclTail ; StmtList                         0 ; for ( i = 0 , i < ...   Predict Arith → Term Arith'
+  16  P36   Term Arith' RelTail DeclTail ; StmtList                   0 ; for ( i = 0 , i < ...   Predict Term → Factor Term'
+  17  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           0 ; for ( i = 0 , i < ...   Predict Factor → int_const
+  18  -     int_const Term' Arith' RelTail DeclTail ; StmtList        0 ; for ( i = 0 , i < ...   Match int_const (0)
+  19  P40   Term' Arith' RelTail DeclTail ; StmtList                  ; for ( i = 0 , i < 10 ...  Predict Term' → ε
+  20  P35   Arith' RelTail DeclTail ; StmtList                        ; for ( i = 0 , i < 10 ...  Predict Arith' → ε
+  21  P31   RelTail DeclTail ; StmtList                               ; for ( i = 0 , i < 10 ...  Predict RelTail → ε
+  22  P14   DeclTail ; StmtList                                       ; for ( i = 0 , i < 10 ...  Predict DeclTail → ε
+  23  -     ; StmtList                                                ; for ( i = 0 , i < 10 ...  Match ;
+  24  P2    StmtList                                                  for ( i = 0 , i < 10 ; ...  Predict StmtList → Stmt StmtList
+  25  P6    Stmt StmtList                                             for ( i = 0 , i < 10 ; ...  Predict Stmt → ForStmt
+  26  P21   ForStmt StmtList                                          for ( i = 0 , i < 10 ; ...  Predict ForStmt → for ( ForInit ; Expr ; Assign ) Stmt
+  27  -     for ( ForInit ; Expr ; Assign ) Stmt StmtList             for ( i = 0 , i < 10 ; ...  Match for
+  28  -     ( ForInit ; Expr ; Assign ) Stmt StmtList                 ( i = 0 , i < 10 ; i ...    Match (
+  29  P23   ForInit ; Expr ; Assign ) Stmt StmtList                   i = 0 , i < 10 ; i ++ ...   Predict ForInit → Assign
+  30  P17   Assign ; Expr ; Assign ) Stmt StmtList                    i = 0 , i < 10 ; i ++ ...   Predict Assign → id AssignTail
+  31  -     id AssignTail ; Expr ; Assign ) Stmt StmtList             i = 0 , i < 10 ; i ++ ...   Match id (i)
+  32  P18   AssignTail ; Expr ; Assign ) Stmt StmtList                = 0 , i < 10 ; i ++ ) ...   Predict AssignTail → = Expr
+  33  -     = Expr ; Expr ; Assign ) Stmt StmtList                    = 0 , i < 10 ; i ++ ) ...   Match =
+  34  P29   Expr ; Expr ; Assign ) Stmt StmtList                      0 , i < 10 ; i ++ ) { ...   Predict Expr → Arith RelTail
+  35  P32   Arith RelTail ; Expr ; Assign ) Stmt StmtList             0 , i < 10 ; i ++ ) { ...   Predict Arith → Term Arith'
+  36  P36   Term Arith' RelTail ; Expr ; Assign ) Stmt StmtList       0 , i < 10 ; i ++ ) { ...   Predict Term → Factor Term'
+  37  P43   Factor Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList  0 , i < 10 ; i ++ ) { ...   Predict Factor → int_const
+  38  -     int_const Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList  0 , i < 10 ; i ++ ) { ...   Match int_const (0)
+  39  P40   Term' Arith' RelTail ; Expr ; Assign ) Stmt StmtList      , i < 10 ; i ++ ) { ...     Predict Term' → ε
+  40  P35   Arith' RelTail ; Expr ; Assign ) Stmt StmtList            , i < 10 ; i ++ ) { ...     Predict Arith' → ε
+  41  P31   RelTail ; Expr ; Assign ) Stmt StmtList                   , i < 10 ; i ++ ) { ...     Predict RelTail → ε
+  42  -     ; Expr ; Assign ) Stmt StmtList                           , i < 10 ; i ++ ) { ...     Error
+
+Derivation stopped by: [SYNTAX ERROR] at line 2, col 11: expected ';', but found ',' (DELIMITER)
+
+========================================================================
+PHASE 2 - PARSE TREE
+========================================================================
+No parse tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 2 - SYNTAX TREE (AST)
+========================================================================
+No syntax tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 1/3 - SYMBOL TABLE
+========================================================================
+Name         Type    Scope        Declared  3AC name  Lines seen by scanner
+------------------------------------------------------------------------------
+i            -       -            -         i         1, 2, 3
+sum          -       -            -         sum       1, 3
+
+Type/scope not filled: analysis stopped at the syntax phase.
+
+========================================================================
+DIAGNOSTICS (lexical / syntax / semantic)
+========================================================================
+LEXICAL ERRORS
+  none
+
+SYNTAX ERRORS
+  [SYNTAX ERROR] at line 2, col 11: expected ';', but found ',' (DELIMITER)
+
+SEMANTIC ERRORS
+  not checked: fix the syntax errors first
+
+========================================================================
+BONUS PHASE 4 - THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+BONUS PHASE 5 - OPTIMIZED THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+RESULT
+========================================================================
+syntax error

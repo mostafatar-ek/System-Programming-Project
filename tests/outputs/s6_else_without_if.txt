@@ -1,0 +1,131 @@
+========================================================================
+SOURCE PROGRAM: tests/syntax/s6_else_without_if.c
+========================================================================
+  1 | int a = 1;
+  2 | a = a + 1;
+  3 | else a = 0;
+
+========================================================================
+PHASE 1 - TOKEN STREAM
+========================================================================
+   #  Line:Col  Token type   Lexeme
+--------------------------------------------
+   1  1:1       KEYWORD      int
+   2  1:5       IDENTIFIER   a
+   3  1:7       ASSIGN_OP    =
+   4  1:9       INT_CONST    1
+   5  1:10      DELIMITER    ;
+   6  2:1       IDENTIFIER   a
+   7  2:3       ASSIGN_OP    =
+   8  2:5       IDENTIFIER   a
+   9  2:7       ARITH_OP     +
+  10  2:9       INT_CONST    1
+  11  2:10      DELIMITER    ;
+  12  3:1       KEYWORD      else
+  13  3:6       IDENTIFIER   a
+  14  3:8       ASSIGN_OP    =
+  15  3:10      INT_CONST    0
+  16  3:11      DELIMITER    ;
+  17  4:1       EOF          $
+
+17 tokens (including EOF).
+
+========================================================================
+PHASE 2 - LEFT-MOST DERIVATION
+========================================================================
+Top-down (LL) parser, like Lec 4,5:
+  Predict: the first symbol of the stack is a nonterminal -> replace it with its production.
+  Match:   the first symbol is a terminal equal to the next input token -> remove both.
+  Accept:  the stack is empty and only $ is left in the input.
+
+Step  Rule  Parser Stack (first symbol on the left)                   Input                       Parser Action
+   1  P1    Program                                                   int a = 1 ; a = a + 1 ...   Predict Program → StmtList
+   2  P2    StmtList                                                  int a = 1 ; a = a + 1 ...   Predict StmtList → Stmt StmtList
+   3  P4    Stmt StmtList                                             int a = 1 ; a = a + 1 ...   Predict Stmt → Decl
+   4  P10   Decl StmtList                                             int a = 1 ; a = a + 1 ...   Predict Decl → Type id Init DeclTail ;
+   5  P15   Type id Init DeclTail ; StmtList                          int a = 1 ; a = a + 1 ...   Predict Type → int
+   6  -     int id Init DeclTail ; StmtList                           int a = 1 ; a = a + 1 ...   Match int
+   7  -     id Init DeclTail ; StmtList                               a = 1 ; a = a + 1 ; ...     Match id (a)
+   8  P11   Init DeclTail ; StmtList                                  = 1 ; a = a + 1 ; else ...  Predict Init → = Expr
+   9  -     = Expr DeclTail ; StmtList                                = 1 ; a = a + 1 ; else ...  Match =
+  10  P29   Expr DeclTail ; StmtList                                  1 ; a = a + 1 ; else a ...  Predict Expr → Arith RelTail
+  11  P32   Arith RelTail DeclTail ; StmtList                         1 ; a = a + 1 ; else a ...  Predict Arith → Term Arith'
+  12  P36   Term Arith' RelTail DeclTail ; StmtList                   1 ; a = a + 1 ; else a ...  Predict Term → Factor Term'
+  13  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           1 ; a = a + 1 ; else a ...  Predict Factor → int_const
+  14  -     int_const Term' Arith' RelTail DeclTail ; StmtList        1 ; a = a + 1 ; else a ...  Match int_const (1)
+  15  P40   Term' Arith' RelTail DeclTail ; StmtList                  ; a = a + 1 ; else a = ...  Predict Term' → ε
+  16  P35   Arith' RelTail DeclTail ; StmtList                        ; a = a + 1 ; else a = ...  Predict Arith' → ε
+  17  P31   RelTail DeclTail ; StmtList                               ; a = a + 1 ; else a = ...  Predict RelTail → ε
+  18  P14   DeclTail ; StmtList                                       ; a = a + 1 ; else a = ...  Predict DeclTail → ε
+  19  -     ; StmtList                                                ; a = a + 1 ; else a = ...  Match ;
+  20  P2    StmtList                                                  a = a + 1 ; else a = 0 ...  Predict StmtList → Stmt StmtList
+  21  P5    Stmt StmtList                                             a = a + 1 ; else a = 0 ...  Predict Stmt → Assign ;
+  22  P17   Assign ; StmtList                                         a = a + 1 ; else a = 0 ...  Predict Assign → id AssignTail
+  23  -     id AssignTail ; StmtList                                  a = a + 1 ; else a = 0 ...  Match id (a)
+  24  P18   AssignTail ; StmtList                                     = a + 1 ; else a = 0 ; ...  Predict AssignTail → = Expr
+  25  -     = Expr ; StmtList                                         = a + 1 ; else a = 0 ; ...  Match =
+  26  P29   Expr ; StmtList                                           a + 1 ; else a = 0 ; $      Predict Expr → Arith RelTail
+  27  P32   Arith RelTail ; StmtList                                  a + 1 ; else a = 0 ; $      Predict Arith → Term Arith'
+  28  P36   Term Arith' RelTail ; StmtList                            a + 1 ; else a = 0 ; $      Predict Term → Factor Term'
+  29  P42   Factor Term' Arith' RelTail ; StmtList                    a + 1 ; else a = 0 ; $      Predict Factor → id
+  30  -     id Term' Arith' RelTail ; StmtList                        a + 1 ; else a = 0 ; $      Match id (a)
+  31  P40   Term' Arith' RelTail ; StmtList                           + 1 ; else a = 0 ; $        Predict Term' → ε
+  32  P33   Arith' RelTail ; StmtList                                 + 1 ; else a = 0 ; $        Predict Arith' → + Term Arith'
+  33  -     + Term Arith' RelTail ; StmtList                          + 1 ; else a = 0 ; $        Match +
+  34  P36   Term Arith' RelTail ; StmtList                            1 ; else a = 0 ; $          Predict Term → Factor Term'
+  35  P43   Factor Term' Arith' RelTail ; StmtList                    1 ; else a = 0 ; $          Predict Factor → int_const
+  36  -     int_const Term' Arith' RelTail ; StmtList                 1 ; else a = 0 ; $          Match int_const (1)
+  37  P40   Term' Arith' RelTail ; StmtList                           ; else a = 0 ; $            Predict Term' → ε
+  38  P35   Arith' RelTail ; StmtList                                 ; else a = 0 ; $            Predict Arith' → ε
+  39  P31   RelTail ; StmtList                                        ; else a = 0 ; $            Predict RelTail → ε
+  40  -     ; StmtList                                                ; else a = 0 ; $            Match ;
+  41  P3    StmtList                                                  else a = 0 ; $              Predict StmtList → ε
+  42  -     Empty                                                     else a = 0 ; $              Error
+
+Derivation stopped by: [SYNTAX ERROR] at line 3, col 1: expected a statement or end of input, but found 'else' (KEYWORD) - 'else' has no matching 'if'
+
+========================================================================
+PHASE 2 - PARSE TREE
+========================================================================
+No parse tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 2 - SYNTAX TREE (AST)
+========================================================================
+No syntax tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 1/3 - SYMBOL TABLE
+========================================================================
+Name         Type    Scope        Declared  3AC name  Lines seen by scanner
+------------------------------------------------------------------------------
+a            -       -            -         a         1, 2, 3
+
+Type/scope not filled: analysis stopped at the syntax phase.
+
+========================================================================
+DIAGNOSTICS (lexical / syntax / semantic)
+========================================================================
+LEXICAL ERRORS
+  none
+
+SYNTAX ERRORS
+  [SYNTAX ERROR] at line 3, col 1: expected a statement or end of input, but found 'else' (KEYWORD) - 'else' has no matching 'if'
+
+SEMANTIC ERRORS
+  not checked: fix the syntax errors first
+
+========================================================================
+BONUS PHASE 4 - THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+BONUS PHASE 5 - OPTIMIZED THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+RESULT
+========================================================================
+syntax error

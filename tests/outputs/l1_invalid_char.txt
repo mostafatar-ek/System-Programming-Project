@@ -1,0 +1,87 @@
+========================================================================
+SOURCE PROGRAM: tests/lexical/l1_invalid_char.c
+========================================================================
+  1 | /* l1: characters that are not part of the language */
+  2 | int a = 5;
+  3 | int b = a @ 2;
+  4 | float c = 3.5 # 2;
+
+========================================================================
+PHASE 1 - TOKEN STREAM
+========================================================================
+   #  Line:Col  Token type   Lexeme
+--------------------------------------------
+   1  2:1       KEYWORD      int
+   2  2:5       IDENTIFIER   a
+   3  2:7       ASSIGN_OP    =
+   4  2:9       INT_CONST    5
+   5  2:10      DELIMITER    ;
+   6  3:1       KEYWORD      int
+   7  3:5       IDENTIFIER   b
+   8  3:7       ASSIGN_OP    =
+   9  3:9       IDENTIFIER   a
+  10  3:13      INT_CONST    2
+  11  3:14      DELIMITER    ;
+  12  4:1       KEYWORD      float
+  13  4:7       IDENTIFIER   c
+  14  4:9       ASSIGN_OP    =
+  15  4:11      FLOAT_CONST  3.5
+  16  4:17      INT_CONST    2
+  17  4:18      DELIMITER    ;
+  18  5:1       EOF          $
+
+18 tokens (including EOF).
+
+========================================================================
+PHASE 2 - LEFT-MOST DERIVATION
+========================================================================
+Not run: the scanner reported lexical errors.
+
+========================================================================
+PHASE 2 - PARSE TREE
+========================================================================
+No parse tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 2 - SYNTAX TREE (AST)
+========================================================================
+No syntax tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 1/3 - SYMBOL TABLE
+========================================================================
+Name         Type    Scope        Declared  3AC name  Lines seen by scanner
+------------------------------------------------------------------------------
+a            -       -            -         a         2, 3
+b            -       -            -         b         3
+c            -       -            -         c         4
+
+Type/scope not filled: analysis stopped at the lexical phase.
+
+========================================================================
+DIAGNOSTICS (lexical / syntax / semantic)
+========================================================================
+LEXICAL ERRORS
+  [LEXICAL ERROR] INVALID_CHARACTER at line 3, col 11: invalid character '@'
+  [LEXICAL ERROR] INVALID_CHARACTER at line 4, col 15: invalid character '#'
+
+SYNTAX ERRORS
+  not checked: fix the lexical errors first
+
+SEMANTIC ERRORS
+  not checked: fix the lexical errors first
+
+========================================================================
+BONUS PHASE 4 - THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+BONUS PHASE 5 - OPTIMIZED THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+RESULT
+========================================================================
+2 lexical error(s)

@@ -1,0 +1,568 @@
+========================================================================
+SOURCE PROGRAM: tests/valid/v1_declarations.c
+========================================================================
+  1 | /* v1: declarations, initialization, operator precedence and parentheses */
+  2 | int a, b = 4, c = 7;
+  3 | float x = 2.5, y;
+  4 | a = b + c * 2 - (b - c) / 3;
+  5 | a = a % 5 + -b;
+  6 | y = x * (a + 1) / 2;
+
+========================================================================
+PHASE 1 - TOKEN STREAM
+========================================================================
+   #  Line:Col  Token type   Lexeme
+--------------------------------------------
+   1  2:1       KEYWORD      int
+   2  2:5       IDENTIFIER   a
+   3  2:6       DELIMITER    ,
+   4  2:8       IDENTIFIER   b
+   5  2:10      ASSIGN_OP    =
+   6  2:12      INT_CONST    4
+   7  2:13      DELIMITER    ,
+   8  2:15      IDENTIFIER   c
+   9  2:17      ASSIGN_OP    =
+  10  2:19      INT_CONST    7
+  11  2:20      DELIMITER    ;
+  12  3:1       KEYWORD      float
+  13  3:7       IDENTIFIER   x
+  14  3:9       ASSIGN_OP    =
+  15  3:11      FLOAT_CONST  2.5
+  16  3:14      DELIMITER    ,
+  17  3:16      IDENTIFIER   y
+  18  3:17      DELIMITER    ;
+  19  4:1       IDENTIFIER   a
+  20  4:3       ASSIGN_OP    =
+  21  4:5       IDENTIFIER   b
+  22  4:7       ARITH_OP     +
+  23  4:9       IDENTIFIER   c
+  24  4:11      ARITH_OP     *
+  25  4:13      INT_CONST    2
+  26  4:15      ARITH_OP     -
+  27  4:17      DELIMITER    (
+  28  4:18      IDENTIFIER   b
+  29  4:20      ARITH_OP     -
+  30  4:22      IDENTIFIER   c
+  31  4:23      DELIMITER    )
+  32  4:25      ARITH_OP     /
+  33  4:27      INT_CONST    3
+  34  4:28      DELIMITER    ;
+  35  5:1       IDENTIFIER   a
+  36  5:3       ASSIGN_OP    =
+  37  5:5       IDENTIFIER   a
+  38  5:7       ARITH_OP     %
+  39  5:9       INT_CONST    5
+  40  5:11      ARITH_OP     +
+  41  5:13      ARITH_OP     -
+  42  5:14      IDENTIFIER   b
+  43  5:15      DELIMITER    ;
+  44  6:1       IDENTIFIER   y
+  45  6:3       ASSIGN_OP    =
+  46  6:5       IDENTIFIER   x
+  47  6:7       ARITH_OP     *
+  48  6:9       DELIMITER    (
+  49  6:10      IDENTIFIER   a
+  50  6:12      ARITH_OP     +
+  51  6:14      INT_CONST    1
+  52  6:15      DELIMITER    )
+  53  6:17      ARITH_OP     /
+  54  6:19      INT_CONST    2
+  55  6:20      DELIMITER    ;
+  56  7:1       EOF          $
+
+56 tokens (including EOF).
+
+========================================================================
+PHASE 2 - LEFT-MOST DERIVATION
+========================================================================
+Top-down (LL) parser, like Lec 4,5:
+  Predict: the first symbol of the stack is a nonterminal -> replace it with its production.
+  Match:   the first symbol is a terminal equal to the next input token -> remove both.
+  Accept:  the stack is empty and only $ is left in the input.
+
+Step  Rule  Parser Stack (first symbol on the left)                   Input                       Parser Action
+   1  P1    Program                                                   int a , b = 4 , c = 7 ...   Predict Program → StmtList
+   2  P2    StmtList                                                  int a , b = 4 , c = 7 ...   Predict StmtList → Stmt StmtList
+   3  P4    Stmt StmtList                                             int a , b = 4 , c = 7 ...   Predict Stmt → Decl
+   4  P10   Decl StmtList                                             int a , b = 4 , c = 7 ...   Predict Decl → Type id Init DeclTail ;
+   5  P15   Type id Init DeclTail ; StmtList                          int a , b = 4 , c = 7 ...   Predict Type → int
+   6  -     int id Init DeclTail ; StmtList                           int a , b = 4 , c = 7 ...   Match int
+   7  -     id Init DeclTail ; StmtList                               a , b = 4 , c = 7 ; ...     Match id (a)
+   8  P12   Init DeclTail ; StmtList                                  , b = 4 , c = 7 ; ...       Predict Init → ε
+   9  P13   DeclTail ; StmtList                                       , b = 4 , c = 7 ; ...       Predict DeclTail → , id Init DeclTail
+  10  -     , id Init DeclTail ; StmtList                             , b = 4 , c = 7 ; ...       Match ,
+  11  -     id Init DeclTail ; StmtList                               b = 4 , c = 7 ; float ...   Match id (b)
+  12  P11   Init DeclTail ; StmtList                                  = 4 , c = 7 ; float x ...   Predict Init → = Expr
+  13  -     = Expr DeclTail ; StmtList                                = 4 , c = 7 ; float x ...   Match =
+  14  P29   Expr DeclTail ; StmtList                                  4 , c = 7 ; float x = ...   Predict Expr → Arith RelTail
+  15  P32   Arith RelTail DeclTail ; StmtList                         4 , c = 7 ; float x = ...   Predict Arith → Term Arith'
+  16  P36   Term Arith' RelTail DeclTail ; StmtList                   4 , c = 7 ; float x = ...   Predict Term → Factor Term'
+  17  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           4 , c = 7 ; float x = ...   Predict Factor → int_const
+  18  -     int_const Term' Arith' RelTail DeclTail ; StmtList        4 , c = 7 ; float x = ...   Match int_const (4)
+  19  P40   Term' Arith' RelTail DeclTail ; StmtList                  , c = 7 ; float x = ...     Predict Term' → ε
+  20  P35   Arith' RelTail DeclTail ; StmtList                        , c = 7 ; float x = ...     Predict Arith' → ε
+  21  P31   RelTail DeclTail ; StmtList                               , c = 7 ; float x = ...     Predict RelTail → ε
+  22  P13   DeclTail ; StmtList                                       , c = 7 ; float x = ...     Predict DeclTail → , id Init DeclTail
+  23  -     , id Init DeclTail ; StmtList                             , c = 7 ; float x = ...     Match ,
+  24  -     id Init DeclTail ; StmtList                               c = 7 ; float x = 2.5 ...   Match id (c)
+  25  P11   Init DeclTail ; StmtList                                  = 7 ; float x = 2.5 , ...   Predict Init → = Expr
+  26  -     = Expr DeclTail ; StmtList                                = 7 ; float x = 2.5 , ...   Match =
+  27  P29   Expr DeclTail ; StmtList                                  7 ; float x = 2.5 , y ...   Predict Expr → Arith RelTail
+  28  P32   Arith RelTail DeclTail ; StmtList                         7 ; float x = 2.5 , y ...   Predict Arith → Term Arith'
+  29  P36   Term Arith' RelTail DeclTail ; StmtList                   7 ; float x = 2.5 , y ...   Predict Term → Factor Term'
+  30  P43   Factor Term' Arith' RelTail DeclTail ; StmtList           7 ; float x = 2.5 , y ...   Predict Factor → int_const
+  31  -     int_const Term' Arith' RelTail DeclTail ; StmtList        7 ; float x = 2.5 , y ...   Match int_const (7)
+  32  P40   Term' Arith' RelTail DeclTail ; StmtList                  ; float x = 2.5 , y ; ...   Predict Term' → ε
+  33  P35   Arith' RelTail DeclTail ; StmtList                        ; float x = 2.5 , y ; ...   Predict Arith' → ε
+  34  P31   RelTail DeclTail ; StmtList                               ; float x = 2.5 , y ; ...   Predict RelTail → ε
+  35  P14   DeclTail ; StmtList                                       ; float x = 2.5 , y ; ...   Predict DeclTail → ε
+  36  -     ; StmtList                                                ; float x = 2.5 , y ; ...   Match ;
+  37  P2    StmtList                                                  float x = 2.5 , y ; a ...   Predict StmtList → Stmt StmtList
+  38  P4    Stmt StmtList                                             float x = 2.5 , y ; a ...   Predict Stmt → Decl
+  39  P10   Decl StmtList                                             float x = 2.5 , y ; a ...   Predict Decl → Type id Init DeclTail ;
+  40  P16   Type id Init DeclTail ; StmtList                          float x = 2.5 , y ; a ...   Predict Type → float
+  41  -     float id Init DeclTail ; StmtList                         float x = 2.5 , y ; a ...   Match float
+  42  -     id Init DeclTail ; StmtList                               x = 2.5 , y ; a = b + ...   Match id (x)
+  43  P11   Init DeclTail ; StmtList                                  = 2.5 , y ; a = b + c ...   Predict Init → = Expr
+  44  -     = Expr DeclTail ; StmtList                                = 2.5 , y ; a = b + c ...   Match =
+  45  P29   Expr DeclTail ; StmtList                                  2.5 , y ; a = b + c * ...   Predict Expr → Arith RelTail
+  46  P32   Arith RelTail DeclTail ; StmtList                         2.5 , y ; a = b + c * ...   Predict Arith → Term Arith'
+  47  P36   Term Arith' RelTail DeclTail ; StmtList                   2.5 , y ; a = b + c * ...   Predict Term → Factor Term'
+  48  P44   Factor Term' Arith' RelTail DeclTail ; StmtList           2.5 , y ; a = b + c * ...   Predict Factor → float_const
+  49  -     float_const Term' Arith' RelTail DeclTail ; StmtList      2.5 , y ; a = b + c * ...   Match float_const (2.5)
+  50  P40   Term' Arith' RelTail DeclTail ; StmtList                  , y ; a = b + c * 2 - ...   Predict Term' → ε
+  51  P35   Arith' RelTail DeclTail ; StmtList                        , y ; a = b + c * 2 - ...   Predict Arith' → ε
+  52  P31   RelTail DeclTail ; StmtList                               , y ; a = b + c * 2 - ...   Predict RelTail → ε
+  53  P13   DeclTail ; StmtList                                       , y ; a = b + c * 2 - ...   Predict DeclTail → , id Init DeclTail
+  54  -     , id Init DeclTail ; StmtList                             , y ; a = b + c * 2 - ...   Match ,
+  55  -     id Init DeclTail ; StmtList                               y ; a = b + c * 2 - ( ...   Match id (y)
+  56  P12   Init DeclTail ; StmtList                                  ; a = b + c * 2 - ( b ...   Predict Init → ε
+  57  P14   DeclTail ; StmtList                                       ; a = b + c * 2 - ( b ...   Predict DeclTail → ε
+  58  -     ; StmtList                                                ; a = b + c * 2 - ( b ...   Match ;
+  59  P2    StmtList                                                  a = b + c * 2 - ( b - ...   Predict StmtList → Stmt StmtList
+  60  P5    Stmt StmtList                                             a = b + c * 2 - ( b - ...   Predict Stmt → Assign ;
+  61  P17   Assign ; StmtList                                         a = b + c * 2 - ( b - ...   Predict Assign → id AssignTail
+  62  -     id AssignTail ; StmtList                                  a = b + c * 2 - ( b - ...   Match id (a)
+  63  P18   AssignTail ; StmtList                                     = b + c * 2 - ( b - c ...   Predict AssignTail → = Expr
+  64  -     = Expr ; StmtList                                         = b + c * 2 - ( b - c ...   Match =
+  65  P29   Expr ; StmtList                                           b + c * 2 - ( b - c ) ...   Predict Expr → Arith RelTail
+  66  P32   Arith RelTail ; StmtList                                  b + c * 2 - ( b - c ) ...   Predict Arith → Term Arith'
+  67  P36   Term Arith' RelTail ; StmtList                            b + c * 2 - ( b - c ) ...   Predict Term → Factor Term'
+  68  P42   Factor Term' Arith' RelTail ; StmtList                    b + c * 2 - ( b - c ) ...   Predict Factor → id
+  69  -     id Term' Arith' RelTail ; StmtList                        b + c * 2 - ( b - c ) ...   Match id (b)
+  70  P40   Term' Arith' RelTail ; StmtList                           + c * 2 - ( b - c ) / ...   Predict Term' → ε
+  71  P33   Arith' RelTail ; StmtList                                 + c * 2 - ( b - c ) / ...   Predict Arith' → + Term Arith'
+  72  -     + Term Arith' RelTail ; StmtList                          + c * 2 - ( b - c ) / ...   Match +
+  73  P36   Term Arith' RelTail ; StmtList                            c * 2 - ( b - c ) / 3 ...   Predict Term → Factor Term'
+  74  P42   Factor Term' Arith' RelTail ; StmtList                    c * 2 - ( b - c ) / 3 ...   Predict Factor → id
+  75  -     id Term' Arith' RelTail ; StmtList                        c * 2 - ( b - c ) / 3 ...   Match id (c)
+  76  P37   Term' Arith' RelTail ; StmtList                           * 2 - ( b - c ) / 3 ; ...   Predict Term' → * Factor Term'
+  77  -     * Factor Term' Arith' RelTail ; StmtList                  * 2 - ( b - c ) / 3 ; ...   Match *
+  78  P43   Factor Term' Arith' RelTail ; StmtList                    2 - ( b - c ) / 3 ; a ...   Predict Factor → int_const
+  79  -     int_const Term' Arith' RelTail ; StmtList                 2 - ( b - c ) / 3 ; a ...   Match int_const (2)
+  80  P40   Term' Arith' RelTail ; StmtList                           - ( b - c ) / 3 ; a = ...   Predict Term' → ε
+  81  P34   Arith' RelTail ; StmtList                                 - ( b - c ) / 3 ; a = ...   Predict Arith' → - Term Arith'
+  82  -     - Term Arith' RelTail ; StmtList                          - ( b - c ) / 3 ; a = ...   Match -
+  83  P36   Term Arith' RelTail ; StmtList                            ( b - c ) / 3 ; a = a ...   Predict Term → Factor Term'
+  84  P41   Factor Term' Arith' RelTail ; StmtList                    ( b - c ) / 3 ; a = a ...   Predict Factor → ( Expr )
+  85  -     ( Expr ) Term' Arith' RelTail ; StmtList                  ( b - c ) / 3 ; a = a ...   Match (
+  86  P29   Expr ) Term' Arith' RelTail ; StmtList                    b - c ) / 3 ; a = a % ...   Predict Expr → Arith RelTail
+  87  P32   Arith RelTail ) Term' Arith' RelTail ; StmtList           b - c ) / 3 ; a = a % ...   Predict Arith → Term Arith'
+  88  P36   Term Arith' RelTail ) Term' Arith' RelTail ; StmtList     b - c ) / 3 ; a = a % ...   Predict Term → Factor Term'
+  89  P42   Factor Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  b - c ) / 3 ; a = a % ...   Predict Factor → id
+  90  -     id Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  b - c ) / 3 ; a = a % ...   Match id (b)
+  91  P40   Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList    - c ) / 3 ; a = a % 5 ...   Predict Term' → ε
+  92  P34   Arith' RelTail ) Term' Arith' RelTail ; StmtList          - c ) / 3 ; a = a % 5 ...   Predict Arith' → - Term Arith'
+  93  -     - Term Arith' RelTail ) Term' Arith' RelTail ; StmtList   - c ) / 3 ; a = a % 5 ...   Match -
+  94  P36   Term Arith' RelTail ) Term' Arith' RelTail ; StmtList     c ) / 3 ; a = a % 5 + ...   Predict Term → Factor Term'
+  95  P42   Factor Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  c ) / 3 ; a = a % 5 + ...   Predict Factor → id
+  96  -     id Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  c ) / 3 ; a = a % 5 + ...   Match id (c)
+  97  P40   Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList    ) / 3 ; a = a % 5 + - ...   Predict Term' → ε
+  98  P35   Arith' RelTail ) Term' Arith' RelTail ; StmtList          ) / 3 ; a = a % 5 + - ...   Predict Arith' → ε
+  99  P31   RelTail ) Term' Arith' RelTail ; StmtList                 ) / 3 ; a = a % 5 + - ...   Predict RelTail → ε
+ 100  -     ) Term' Arith' RelTail ; StmtList                         ) / 3 ; a = a % 5 + - ...   Match )
+ 101  P38   Term' Arith' RelTail ; StmtList                           / 3 ; a = a % 5 + - b ...   Predict Term' → / Factor Term'
+ 102  -     / Factor Term' Arith' RelTail ; StmtList                  / 3 ; a = a % 5 + - b ...   Match /
+ 103  P43   Factor Term' Arith' RelTail ; StmtList                    3 ; a = a % 5 + - b ; ...   Predict Factor → int_const
+ 104  -     int_const Term' Arith' RelTail ; StmtList                 3 ; a = a % 5 + - b ; ...   Match int_const (3)
+ 105  P40   Term' Arith' RelTail ; StmtList                           ; a = a % 5 + - b ; y ...   Predict Term' → ε
+ 106  P35   Arith' RelTail ; StmtList                                 ; a = a % 5 + - b ; y ...   Predict Arith' → ε
+ 107  P31   RelTail ; StmtList                                        ; a = a % 5 + - b ; y ...   Predict RelTail → ε
+ 108  -     ; StmtList                                                ; a = a % 5 + - b ; y ...   Match ;
+ 109  P2    StmtList                                                  a = a % 5 + - b ; y = ...   Predict StmtList → Stmt StmtList
+ 110  P5    Stmt StmtList                                             a = a % 5 + - b ; y = ...   Predict Stmt → Assign ;
+ 111  P17   Assign ; StmtList                                         a = a % 5 + - b ; y = ...   Predict Assign → id AssignTail
+ 112  -     id AssignTail ; StmtList                                  a = a % 5 + - b ; y = ...   Match id (a)
+ 113  P18   AssignTail ; StmtList                                     = a % 5 + - b ; y = x ...   Predict AssignTail → = Expr
+ 114  -     = Expr ; StmtList                                         = a % 5 + - b ; y = x ...   Match =
+ 115  P29   Expr ; StmtList                                           a % 5 + - b ; y = x * ...   Predict Expr → Arith RelTail
+ 116  P32   Arith RelTail ; StmtList                                  a % 5 + - b ; y = x * ...   Predict Arith → Term Arith'
+ 117  P36   Term Arith' RelTail ; StmtList                            a % 5 + - b ; y = x * ...   Predict Term → Factor Term'
+ 118  P42   Factor Term' Arith' RelTail ; StmtList                    a % 5 + - b ; y = x * ...   Predict Factor → id
+ 119  -     id Term' Arith' RelTail ; StmtList                        a % 5 + - b ; y = x * ...   Match id (a)
+ 120  P39   Term' Arith' RelTail ; StmtList                           % 5 + - b ; y = x * ( ...   Predict Term' → % Factor Term'
+ 121  -     % Factor Term' Arith' RelTail ; StmtList                  % 5 + - b ; y = x * ( ...   Match %
+ 122  P43   Factor Term' Arith' RelTail ; StmtList                    5 + - b ; y = x * ( a ...   Predict Factor → int_const
+ 123  -     int_const Term' Arith' RelTail ; StmtList                 5 + - b ; y = x * ( a ...   Match int_const (5)
+ 124  P40   Term' Arith' RelTail ; StmtList                           + - b ; y = x * ( a + ...   Predict Term' → ε
+ 125  P33   Arith' RelTail ; StmtList                                 + - b ; y = x * ( a + ...   Predict Arith' → + Term Arith'
+ 126  -     + Term Arith' RelTail ; StmtList                          + - b ; y = x * ( a + ...   Match +
+ 127  P36   Term Arith' RelTail ; StmtList                            - b ; y = x * ( a + 1 ...   Predict Term → Factor Term'
+ 128  P45   Factor Term' Arith' RelTail ; StmtList                    - b ; y = x * ( a + 1 ...   Predict Factor → - Factor
+ 129  -     - Factor Term' Arith' RelTail ; StmtList                  - b ; y = x * ( a + 1 ...   Match -
+ 130  P42   Factor Term' Arith' RelTail ; StmtList                    b ; y = x * ( a + 1 ) ...   Predict Factor → id
+ 131  -     id Term' Arith' RelTail ; StmtList                        b ; y = x * ( a + 1 ) ...   Match id (b)
+ 132  P40   Term' Arith' RelTail ; StmtList                           ; y = x * ( a + 1 ) / ...   Predict Term' → ε
+ 133  P35   Arith' RelTail ; StmtList                                 ; y = x * ( a + 1 ) / ...   Predict Arith' → ε
+ 134  P31   RelTail ; StmtList                                        ; y = x * ( a + 1 ) / ...   Predict RelTail → ε
+ 135  -     ; StmtList                                                ; y = x * ( a + 1 ) / ...   Match ;
+ 136  P2    StmtList                                                  y = x * ( a + 1 ) / 2 ...   Predict StmtList → Stmt StmtList
+ 137  P5    Stmt StmtList                                             y = x * ( a + 1 ) / 2 ...   Predict Stmt → Assign ;
+ 138  P17   Assign ; StmtList                                         y = x * ( a + 1 ) / 2 ...   Predict Assign → id AssignTail
+ 139  -     id AssignTail ; StmtList                                  y = x * ( a + 1 ) / 2 ...   Match id (y)
+ 140  P18   AssignTail ; StmtList                                     = x * ( a + 1 ) / 2 ; ...   Predict AssignTail → = Expr
+ 141  -     = Expr ; StmtList                                         = x * ( a + 1 ) / 2 ; ...   Match =
+ 142  P29   Expr ; StmtList                                           x * ( a + 1 ) / 2 ; $       Predict Expr → Arith RelTail
+ 143  P32   Arith RelTail ; StmtList                                  x * ( a + 1 ) / 2 ; $       Predict Arith → Term Arith'
+ 144  P36   Term Arith' RelTail ; StmtList                            x * ( a + 1 ) / 2 ; $       Predict Term → Factor Term'
+ 145  P42   Factor Term' Arith' RelTail ; StmtList                    x * ( a + 1 ) / 2 ; $       Predict Factor → id
+ 146  -     id Term' Arith' RelTail ; StmtList                        x * ( a + 1 ) / 2 ; $       Match id (x)
+ 147  P37   Term' Arith' RelTail ; StmtList                           * ( a + 1 ) / 2 ; $         Predict Term' → * Factor Term'
+ 148  -     * Factor Term' Arith' RelTail ; StmtList                  * ( a + 1 ) / 2 ; $         Match *
+ 149  P41   Factor Term' Arith' RelTail ; StmtList                    ( a + 1 ) / 2 ; $           Predict Factor → ( Expr )
+ 150  -     ( Expr ) Term' Arith' RelTail ; StmtList                  ( a + 1 ) / 2 ; $           Match (
+ 151  P29   Expr ) Term' Arith' RelTail ; StmtList                    a + 1 ) / 2 ; $             Predict Expr → Arith RelTail
+ 152  P32   Arith RelTail ) Term' Arith' RelTail ; StmtList           a + 1 ) / 2 ; $             Predict Arith → Term Arith'
+ 153  P36   Term Arith' RelTail ) Term' Arith' RelTail ; StmtList     a + 1 ) / 2 ; $             Predict Term → Factor Term'
+ 154  P42   Factor Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  a + 1 ) / 2 ; $             Predict Factor → id
+ 155  -     id Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  a + 1 ) / 2 ; $             Match id (a)
+ 156  P40   Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList    + 1 ) / 2 ; $               Predict Term' → ε
+ 157  P33   Arith' RelTail ) Term' Arith' RelTail ; StmtList          + 1 ) / 2 ; $               Predict Arith' → + Term Arith'
+ 158  -     + Term Arith' RelTail ) Term' Arith' RelTail ; StmtList   + 1 ) / 2 ; $               Match +
+ 159  P36   Term Arith' RelTail ) Term' Arith' RelTail ; StmtList     1 ) / 2 ; $                 Predict Term → Factor Term'
+ 160  P43   Factor Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  1 ) / 2 ; $                 Predict Factor → int_const
+ 161  -     int_const Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList  1 ) / 2 ; $                 Match int_const (1)
+ 162  P40   Term' Arith' RelTail ) Term' Arith' RelTail ; StmtList    ) / 2 ; $                   Predict Term' → ε
+ 163  P35   Arith' RelTail ) Term' Arith' RelTail ; StmtList          ) / 2 ; $                   Predict Arith' → ε
+ 164  P31   RelTail ) Term' Arith' RelTail ; StmtList                 ) / 2 ; $                   Predict RelTail → ε
+ 165  -     ) Term' Arith' RelTail ; StmtList                         ) / 2 ; $                   Match )
+ 166  P38   Term' Arith' RelTail ; StmtList                           / 2 ; $                     Predict Term' → / Factor Term'
+ 167  -     / Factor Term' Arith' RelTail ; StmtList                  / 2 ; $                     Match /
+ 168  P43   Factor Term' Arith' RelTail ; StmtList                    2 ; $                       Predict Factor → int_const
+ 169  -     int_const Term' Arith' RelTail ; StmtList                 2 ; $                       Match int_const (2)
+ 170  P40   Term' Arith' RelTail ; StmtList                           ; $                         Predict Term' → ε
+ 171  P35   Arith' RelTail ; StmtList                                 ; $                         Predict Arith' → ε
+ 172  P31   RelTail ; StmtList                                        ; $                         Predict RelTail → ε
+ 173  -     ; StmtList                                                ; $                         Match ;
+ 174  P3    StmtList                                                  $                           Predict StmtList → ε
+ 175  -     Empty                                                     $                           Accept
+
+ACCEPTED after 174 steps (119 predict + 55 match): the token stream is derived from the start symbol Program.
+
+========================================================================
+PHASE 2 - PARSE TREE
+========================================================================
+Program ── StmtList
+├── Stmt ── Decl
+│   ├── Type ── int
+│   ├── id ── a
+│   ├── Init ── ε
+│   ├── DeclTail
+│   │   ├── ,
+│   │   ├── id ── b
+│   │   ├── Init
+│   │   │   ├── =
+│   │   │   └── Expr
+│   │   │       ├── Arith
+│   │   │       │   ├── Term
+│   │   │       │   │   ├── Factor ── int_const ── 4
+│   │   │       │   │   └── Term' ── ε
+│   │   │       │   └── Arith' ── ε
+│   │   │       └── RelTail ── ε
+│   │   └── DeclTail
+│   │       ├── ,
+│   │       ├── id ── c
+│   │       ├── Init
+│   │       │   ├── =
+│   │       │   └── Expr
+│   │       │       ├── Arith
+│   │       │       │   ├── Term
+│   │       │       │   │   ├── Factor ── int_const ── 7
+│   │       │       │   │   └── Term' ── ε
+│   │       │       │   └── Arith' ── ε
+│   │       │       └── RelTail ── ε
+│   │       └── DeclTail ── ε
+│   └── ;
+└── StmtList
+    ├── Stmt ── Decl
+    │   ├── Type ── float
+    │   ├── id ── x
+    │   ├── Init
+    │   │   ├── =
+    │   │   └── Expr
+    │   │       ├── Arith
+    │   │       │   ├── Term
+    │   │       │   │   ├── Factor ── float_const ── 2.5
+    │   │       │   │   └── Term' ── ε
+    │   │       │   └── Arith' ── ε
+    │   │       └── RelTail ── ε
+    │   ├── DeclTail
+    │   │   ├── ,
+    │   │   ├── id ── y
+    │   │   ├── Init ── ε
+    │   │   └── DeclTail ── ε
+    │   └── ;
+    └── StmtList
+        ├── Stmt
+        │   ├── Assign
+        │   │   ├── id ── a
+        │   │   └── AssignTail
+        │   │       ├── =
+        │   │       └── Expr
+        │   │           ├── Arith
+        │   │           │   ├── Term
+        │   │           │   │   ├── Factor ── id ── b
+        │   │           │   │   └── Term' ── ε
+        │   │           │   └── Arith'
+        │   │           │       ├── +
+        │   │           │       ├── Term
+        │   │           │       │   ├── Factor ── id ── c
+        │   │           │       │   └── Term'
+        │   │           │       │       ├── *
+        │   │           │       │       ├── Factor ── int_const ── 2
+        │   │           │       │       └── Term' ── ε
+        │   │           │       └── Arith'
+        │   │           │           ├── -
+        │   │           │           ├── Term
+        │   │           │           │   ├── Factor
+        │   │           │           │   │   ├── (
+        │   │           │           │   │   ├── Expr
+        │   │           │           │   │   │   ├── Arith
+        │   │           │           │   │   │   │   ├── Term
+        │   │           │           │   │   │   │   │   ├── Factor ── id ── b
+        │   │           │           │   │   │   │   │   └── Term' ── ε
+        │   │           │           │   │   │   │   └── Arith'
+        │   │           │           │   │   │   │       ├── -
+        │   │           │           │   │   │   │       ├── Term
+        │   │           │           │   │   │   │       │   ├── Factor ── id ── c
+        │   │           │           │   │   │   │       │   └── Term' ── ε
+        │   │           │           │   │   │   │       └── Arith' ── ε
+        │   │           │           │   │   │   └── RelTail ── ε
+        │   │           │           │   │   └── )
+        │   │           │           │   └── Term'
+        │   │           │           │       ├── /
+        │   │           │           │       ├── Factor ── int_const ── 3
+        │   │           │           │       └── Term' ── ε
+        │   │           │           └── Arith' ── ε
+        │   │           └── RelTail ── ε
+        │   └── ;
+        └── StmtList
+            ├── Stmt
+            │   ├── Assign
+            │   │   ├── id ── a
+            │   │   └── AssignTail
+            │   │       ├── =
+            │   │       └── Expr
+            │   │           ├── Arith
+            │   │           │   ├── Term
+            │   │           │   │   ├── Factor ── id ── a
+            │   │           │   │   └── Term'
+            │   │           │   │       ├── %
+            │   │           │   │       ├── Factor ── int_const ── 5
+            │   │           │   │       └── Term' ── ε
+            │   │           │   └── Arith'
+            │   │           │       ├── +
+            │   │           │       ├── Term
+            │   │           │       │   ├── Factor
+            │   │           │       │   │   ├── -
+            │   │           │       │   │   └── Factor ── id ── b
+            │   │           │       │   └── Term' ── ε
+            │   │           │       └── Arith' ── ε
+            │   │           └── RelTail ── ε
+            │   └── ;
+            └── StmtList
+                ├── Stmt
+                │   ├── Assign
+                │   │   ├── id ── y
+                │   │   └── AssignTail
+                │   │       ├── =
+                │   │       └── Expr
+                │   │           ├── Arith
+                │   │           │   ├── Term
+                │   │           │   │   ├── Factor ── id ── x
+                │   │           │   │   └── Term'
+                │   │           │   │       ├── *
+                │   │           │   │       ├── Factor
+                │   │           │   │       │   ├── (
+                │   │           │   │       │   ├── Expr
+                │   │           │   │       │   │   ├── Arith
+                │   │           │   │       │   │   │   ├── Term
+                │   │           │   │       │   │   │   │   ├── Factor ── id ── a
+                │   │           │   │       │   │   │   │   └── Term' ── ε
+                │   │           │   │       │   │   │   └── Arith'
+                │   │           │   │       │   │   │       ├── +
+                │   │           │   │       │   │   │       ├── Term
+                │   │           │   │       │   │   │       │   ├── Factor ── int_const ── 1
+                │   │           │   │       │   │   │       │   └── Term' ── ε
+                │   │           │   │       │   │   │       └── Arith' ── ε
+                │   │           │   │       │   │   └── RelTail ── ε
+                │   │           │   │       │   └── )
+                │   │           │   │       └── Term'
+                │   │           │   │           ├── /
+                │   │           │   │           ├── Factor ── int_const ── 2
+                │   │           │   │           └── Term' ── ε
+                │   │           │   └── Arith' ── ε
+                │   │           └── RelTail ── ε
+                │   └── ;
+                └── StmtList ── ε
+
+========================================================================
+PHASE 2 - SYNTAX TREE (AST)
+========================================================================
+Program
+├── int a
+├── =
+│   ├── int b
+│   └── 4
+├── =
+│   ├── int c
+│   └── 7
+├── =
+│   ├── float x
+│   └── 2.5
+├── float y
+├── =
+│   ├── a
+│   └── -
+│       ├── +
+│       │   ├── b
+│       │   └── *
+│       │       ├── c
+│       │       └── 2
+│       └── /
+│           ├── -
+│           │   ├── b
+│           │   └── c
+│           └── 3
+├── =
+│   ├── a
+│   └── +
+│       ├── %
+│       │   ├── a
+│       │   └── 5
+│       └── - ── b
+└── =
+    ├── y
+    └── /
+        ├── *
+        │   ├── x
+        │   └── +
+        │       ├── a
+        │       └── 1
+        └── 2
+
+========================================================================
+PHASE 1/3 - SYMBOL TABLE
+========================================================================
+Name         Type    Scope        Declared  3AC name  Lines seen by scanner
+------------------------------------------------------------------------------
+a            int     global       2:5       a         2, 4, 5, 6
+b            int     global       2:8       b         2, 4, 5
+c            int     global       2:15      c         2, 4
+x            float   global       3:7       x         3, 6
+y            float   global       3:16      y         3, 6
+
+========================================================================
+DIAGNOSTICS (lexical / syntax / semantic)
+========================================================================
+LEXICAL ERRORS
+  none
+
+SYNTAX ERRORS
+  none - the program is syntactically valid
+
+SEMANTIC ERRORS
+  none - the program is semantically valid
+
+========================================================================
+BONUS PHASE 4 - THREE-ADDRESS CODE
+========================================================================
+    b = 4
+    c = 7
+    x = 2.5
+    t1 = c * 2
+    t2 = b + t1
+    t3 = b - c
+    t4 = t3 / 3
+    a = t2 - t4
+    t5 = a % 5
+    t6 = minus b
+    a = t5 + t6
+    t7 = a + 1
+    t8 = inttofloat t7
+    t9 = x * t8
+    y = t9 / 2.0
+
+15 instructions.
+
+========================================================================
+BONUS PHASE 5 - OPTIMIZED THREE-ADDRESS CODE
+========================================================================
+    b = 4
+    c = 7
+    x = 2.5
+    a = 19
+    a = 0
+    y = 1.25
+
+15 instructions before, 6 after optimization.
+
+Optimizations applied (in order):
+  constant propagation      t1 = c * 2                   =>  t1 = 7 * 2
+  constant propagation      t2 = b + t1                  =>  t2 = 4 + t1
+  constant propagation      t3 = b - c                   =>  t3 = 4 - c
+  constant propagation      t3 = 4 - c                   =>  t3 = 4 - 7
+  constant propagation      t6 = minus b                 =>  t6 = minus 4
+  constant propagation      t9 = x * t8                  =>  t9 = 2.5 * t8
+  constant folding          t1 = 7 * 2                   =>  t1 = 14
+  constant folding          t3 = 4 - 7                   =>  t3 = -3
+  constant folding          t6 = minus 4                 =>  t6 = -4
+  constant propagation      t2 = 4 + t1                  =>  t2 = 4 + 14
+  constant propagation      t4 = t3 / 3                  =>  t4 = -3 / 3
+  constant propagation      a = t5 + t6                  =>  a = t5 + -4
+  constant folding          t2 = 4 + 14                  =>  t2 = 18
+  constant folding          t4 = -3 / 3                  =>  t4 = -1
+  dead-code elimination     t1 = 14                      =>  (removed)
+  dead-code elimination     t3 = -3                      =>  (removed)
+  dead-code elimination     t6 = -4                      =>  (removed)
+  constant propagation      a = t2 - t4                  =>  a = 18 - t4
+  constant propagation      a = 18 - t4                  =>  a = 18 - -1
+  constant folding          a = 18 - -1                  =>  a = 19
+  dead-code elimination     t2 = 18                      =>  (removed)
+  dead-code elimination     t4 = -1                      =>  (removed)
+  constant propagation      t5 = a % 5                   =>  t5 = 19 % 5
+  constant folding          t5 = 19 % 5                  =>  t5 = 4
+  constant propagation      a = t5 + -4                  =>  a = 4 + -4
+  constant folding          a = 4 + -4                   =>  a = 0
+  dead-code elimination     t5 = 4                       =>  (removed)
+  constant propagation      t7 = a + 1                   =>  t7 = 0 + 1
+  constant folding          t7 = 0 + 1                   =>  t7 = 1
+  constant propagation      t8 = inttofloat t7           =>  t8 = inttofloat 1
+  constant folding          t8 = inttofloat 1            =>  t8 = 1.0
+  dead-code elimination     t7 = 1                       =>  (removed)
+  constant propagation      t9 = 2.5 * t8                =>  t9 = 2.5 * 1.0
+  constant folding          t9 = 2.5 * 1.0               =>  t9 = 2.5
+  dead-code elimination     t8 = 1.0                     =>  (removed)
+  constant propagation      y = t9 / 2.0                 =>  y = 2.5 / 2.0
+  constant folding          y = 2.5 / 2.0                =>  y = 1.25
+  dead-code elimination     t9 = 2.5                     =>  (removed)
+
+Check: both versions were executed by a 3AC interpreter.
+  final values before optimization: b = 4, c = 7, x = 2.5, a = 0, y = 1.25
+  final values after optimization:  b = 4, c = 7, x = 2.5, a = 0, y = 1.25
+  => IDENTICAL - meaning preserved
+
+========================================================================
+RESULT
+========================================================================
+compiled successfully (no lexical, syntax or semantic errors)

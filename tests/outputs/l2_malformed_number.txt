@@ -1,0 +1,83 @@
+========================================================================
+SOURCE PROGRAM: tests/lexical/l2_malformed_number.c
+========================================================================
+  1 | /* l2: malformed numeric constants */
+  2 | int x = 3.14.15;
+  3 | int y = 12abc;
+  4 | float z = 5.;
+
+========================================================================
+PHASE 1 - TOKEN STREAM
+========================================================================
+   #  Line:Col  Token type   Lexeme
+--------------------------------------------
+   1  2:1       KEYWORD      int
+   2  2:5       IDENTIFIER   x
+   3  2:7       ASSIGN_OP    =
+   4  2:16      DELIMITER    ;
+   5  3:1       KEYWORD      int
+   6  3:5       IDENTIFIER   y
+   7  3:7       ASSIGN_OP    =
+   8  3:14      DELIMITER    ;
+   9  4:1       KEYWORD      float
+  10  4:7       IDENTIFIER   z
+  11  4:9       ASSIGN_OP    =
+  12  4:13      DELIMITER    ;
+  13  5:1       EOF          $
+
+13 tokens (including EOF).
+
+========================================================================
+PHASE 2 - LEFT-MOST DERIVATION
+========================================================================
+Not run: the scanner reported lexical errors.
+
+========================================================================
+PHASE 2 - PARSE TREE
+========================================================================
+No parse tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 2 - SYNTAX TREE (AST)
+========================================================================
+No syntax tree: the program is not syntactically valid (see Diagnostics).
+
+========================================================================
+PHASE 1/3 - SYMBOL TABLE
+========================================================================
+Name         Type    Scope        Declared  3AC name  Lines seen by scanner
+------------------------------------------------------------------------------
+x            -       -            -         x         2
+y            -       -            -         y         3
+z            -       -            -         z         4
+
+Type/scope not filled: analysis stopped at the lexical phase.
+
+========================================================================
+DIAGNOSTICS (lexical / syntax / semantic)
+========================================================================
+LEXICAL ERRORS
+  [LEXICAL ERROR] MALFORMED_NUMBER at line 2, col 9: malformed numeric constant '3.14.15'
+  [LEXICAL ERROR] MALFORMED_NUMBER at line 3, col 9: malformed numeric constant '12abc'
+  [LEXICAL ERROR] MALFORMED_NUMBER at line 4, col 11: malformed numeric constant '5.'
+
+SYNTAX ERRORS
+  not checked: fix the lexical errors first
+
+SEMANTIC ERRORS
+  not checked: fix the lexical errors first
+
+========================================================================
+BONUS PHASE 4 - THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+BONUS PHASE 5 - OPTIMIZED THREE-ADDRESS CODE
+========================================================================
+Not generated: the program has errors (see Diagnostics).
+
+========================================================================
+RESULT
+========================================================================
+3 lexical error(s)
